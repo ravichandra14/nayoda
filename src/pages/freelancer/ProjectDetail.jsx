@@ -32,7 +32,22 @@ export function ProjectDetail() {
     if (!file) return '#';
     let str = typeof file === 'string' ? file : (file.url || file.path || file.filename || '');
     if (!str) return '#';
-    if (str.startsWith('http://') || str.startsWith('https://')) return str;
+    
+    // Strip any fl_attachment flag so browsers preview files inline instead of downloading
+    str = str.replace('/upload/fl_attachment/', '/upload/');
+    
+    if (str.startsWith('http://') || str.startsWith('https://')) {
+      return str;
+    }
+
+    if (str.includes('skillsphere_attachments/') || str.includes('cloudinary')) {
+      const cleanId = str.replace(/^\/+/, '');
+      const ext = str.split('.').pop().toLowerCase();
+      const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext);
+      const resourceType = isImage ? 'image' : 'raw';
+      return `https://res.cloudinary.com/t6xrgf3f/${resourceType}/upload/${cleanId}`;
+    }
+    
     str = str.replace(/^\/?(uploads\/)?/, '');
     return `http://localhost:5000/uploads/${str}`;
   };
@@ -43,8 +58,8 @@ export function ProjectDetail() {
     if (str.includes('/')) {
       str = str.split('/').pop().split('?')[0];
     }
-    str = str.replace(/^\d+-(.+)$/, '$1');
-    return decodeURIComponent(str);
+    str = str.replace(/^\d+_[0-9a-zA-Z]+_?/, '').replace(/^\d+-/, '');
+    return decodeURIComponent(str) || 'Attachment.pdf';
   };
 
   if (isLoading) {

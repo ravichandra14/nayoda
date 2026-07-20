@@ -13,10 +13,20 @@ cloudinary.config({
 
 const storage = new CloudinaryStorage({
   cloudinary: cloudinary,
-  params: {
-    folder: 'skillsphere_attachments',
-    allowed_formats: ['jpg', 'png', 'jpeg', 'pdf', 'docx', 'zip'],
-    resource_type: 'auto'
+  params: async (req, file) => {
+    const fileExt = file.originalname.split('.').pop().toLowerCase();
+    const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(fileExt);
+
+    const cleanBaseName = file.originalname
+      .replace(/\.[^/.]+$/, '')
+      .replace(/[^a-zA-Z0-9_-]/g, '_');
+
+    return {
+      folder: 'skillsphere_attachments',
+      resource_type: isImage ? 'image' : 'raw',
+      format: isImage ? fileExt : undefined,
+      public_id: `${Date.now()}_${cleanBaseName}${isImage ? '' : `.${fileExt}`}`
+    };
   }
 });
 

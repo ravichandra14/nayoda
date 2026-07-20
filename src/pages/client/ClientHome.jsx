@@ -20,6 +20,51 @@ import { api } from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import './ClientPages.css';
 
+function RecentActivityItem({ item }) {
+  const [expanded, setExpanded] = useState(false);
+  const text = item.text || '';
+  const isLong = text.length > 130;
+  const displayText = (!expanded && isLong) ? `${text.substring(0, 130)}...` : text;
+
+  return (
+    <div style={{ display: 'flex', gap: '1rem', padding: '1.25rem 0', borderBottom: '1px solid var(--color-border)' }}>
+      <div style={{ color: 'var(--color-primary)', marginTop: '0.25rem', flexShrink: 0 }}>{item.icon}</div>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <p style={{ 
+          fontSize: '0.875rem', 
+          lineHeight: 1.5, 
+          margin: 0, 
+          whiteSpace: 'pre-wrap', 
+          overflowWrap: 'anywhere', 
+          wordBreak: 'break-word',
+          color: 'var(--color-text-base)' 
+        }}>
+          {displayText}
+        </p>
+        {isLong && (
+          <button
+            onClick={() => setExpanded(!expanded)}
+            style={{
+              background: 'none',
+              border: 'none',
+              color: 'var(--color-primary)',
+              fontSize: '0.75rem',
+              fontWeight: 600,
+              cursor: 'pointer',
+              padding: 0,
+              marginTop: '0.25rem',
+              display: 'inline-block'
+            }}
+          >
+            {expanded ? 'Show Less ▲' : 'Read More ▼'}
+          </button>
+        )}
+        <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '0.35rem' }}>{item.time}</div>
+      </div>
+    </div>
+  );
+}
+
 export function ClientHome() {
   const navigate = useNavigate();
   const { currentUser } = useAuth();
@@ -267,15 +312,9 @@ export function ClientHome() {
             <div style={{ padding: '1.5rem', borderBottom: '1px solid var(--color-border)' }}>
               <h3 style={{ fontSize: '1.125rem', fontWeight: 600, margin: 0 }}>Recent Activity</h3>
             </div>
-            <div style={{ padding: '0 1.5rem' }}>
+            <div style={{ padding: '0 1.5rem', maxHeight: '420px', overflowY: 'auto' }}>
               {recentActivity.map(item => (
-                <div key={item.id} style={{ display: 'flex', gap: '1rem', padding: '1.25rem 0', borderBottom: '1px solid var(--color-border)' }}>
-                  <div style={{ color: 'var(--color-primary)', marginTop: '0.25rem' }}>{item.icon}</div>
-                  <div>
-                    <p style={{ fontSize: '0.875rem', lineHeight: 1.5 }}>{item.text}</p>
-                    <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>{item.time}</span>
-                  </div>
-                </div>
+                <RecentActivityItem key={item.id} item={item} />
               ))}
             </div>
             <div style={{ padding: '1rem', textAlign: 'center' }}>

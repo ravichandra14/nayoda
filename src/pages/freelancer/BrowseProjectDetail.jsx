@@ -18,7 +18,7 @@ export function BrowseProjectDetail() {
   // Form states for proposal
   const [bidAmount, setBidAmount] = useState('');
   const [negotiable, setNegotiable] = useState(true);
-  const [duration, setDuration] = useState('Less than 1 month');
+  const [duration, setDuration] = useState('1 month');
   const [coverLetter, setCoverLetter] = useState('');
 
   const [project, setProject] = useState(null);
@@ -66,7 +66,22 @@ export function BrowseProjectDetail() {
     if (!file) return '#';
     let str = typeof file === 'string' ? file : (file.url || file.path || file.filename || '');
     if (!str) return '#';
-    if (str.startsWith('http://') || str.startsWith('https://')) return str;
+    
+    // Strip any fl_attachment flag so browsers preview files inline instead of downloading
+    str = str.replace('/upload/fl_attachment/', '/upload/');
+    
+    if (str.startsWith('http://') || str.startsWith('https://')) {
+      return str;
+    }
+
+    if (str.includes('skillsphere_attachments/') || str.includes('cloudinary')) {
+      const cleanId = str.replace(/^\/+/, '');
+      const ext = str.split('.').pop().toLowerCase();
+      const isImage = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg'].includes(ext);
+      const resourceType = isImage ? 'image' : 'raw';
+      return `https://res.cloudinary.com/t6xrgf3f/${resourceType}/upload/${cleanId}`;
+    }
+    
     str = str.replace(/^\/?(uploads\/)?/, '');
     return `http://localhost:5000/uploads/${str}`;
   };
@@ -77,8 +92,8 @@ export function BrowseProjectDetail() {
     if (str.includes('/')) {
       str = str.split('/').pop().split('?')[0];
     }
-    str = str.replace(/^\d+-(.+)$/, '$1');
-    return decodeURIComponent(str);
+    str = str.replace(/^\d+_[0-9a-zA-Z]+_?/, '').replace(/^\d+-/, '');
+    return decodeURIComponent(str) || 'Attachment.pdf';
   };
 
   if (isLoading) {
@@ -215,7 +230,7 @@ export function BrowseProjectDetail() {
                 <FileText size={16} /> {project.client?.jobsPosted || 0} jobs posted
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-text-muted)' }}>
-                <IndianRupee size={16} /> {project.client?.totalSpent || '₹0'} total spent
+                <IndianRupee size={16} /> {project.client?.totalSpent || '$0'} total spent
               </div>
             </div>
           </CardContent>
@@ -240,20 +255,20 @@ export function BrowseProjectDetail() {
         <div style={{ flex: 1, overflowY: 'auto', padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
           <div className="input-group">
             <label className="input-label">Bid Amount</label>
-            <Input 
-              type="number" 
-              placeholder="50.00" 
-              icon={<IndianRupee size={18} />} 
+            <Input
+              type="number"
+              placeholder="50.00"
+              icon={<IndianRupee size={18} />}
               value={bidAmount}
               onChange={(e) => setBidAmount(e.target.value)}
             />
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '0.5rem' }}>
               <span style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>SkillSphere service fee is 10%</span>
               <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.875rem', cursor: 'pointer' }}>
-                <input 
-                  type="checkbox" 
-                  checked={negotiable} 
-                  onChange={(e) => setNegotiable(e.target.checked)} 
+                <input
+                  type="checkbox"
+                  checked={negotiable}
+                  onChange={(e) => setNegotiable(e.target.checked)}
                 /> Open to Negotiation
               </label>
             </div>
@@ -261,7 +276,7 @@ export function BrowseProjectDetail() {
 
           <div className="input-group">
             <label className="input-label">Estimated Completion Time</label>
-            <select 
+            <select
               className="input-field"
               value={duration}
               onChange={(e) => setDuration(e.target.value)}
