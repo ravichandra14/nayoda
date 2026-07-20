@@ -138,6 +138,8 @@ router.get('/profile', protect, async (req, res) => {
         memberSince: user.memberSince,
         skills: user.skills,
         bio: user.bio,
+        resume: user.resume,
+        resumeName: user.resumeName,
         portfolio: user.portfolio,
         jobsPosted: user.jobsPosted,
         totalSpent: user.totalSpent
@@ -170,6 +172,8 @@ router.put('/profile', protect, async (req, res) => {
       user.totalEarned = req.body.totalEarned || user.totalEarned;
       user.jobsCompleted = req.body.jobsCompleted !== undefined ? req.body.jobsCompleted : user.jobsCompleted;
       user.skills = Array.isArray(req.body.skills) ? req.body.skills : user.skills;
+      user.resume = req.body.resume !== undefined ? req.body.resume : user.resume;
+      user.resumeName = req.body.resumeName !== undefined ? req.body.resumeName : user.resumeName;
       user.portfolio = Array.isArray(req.body.portfolio) ? req.body.portfolio : user.portfolio;
     } else {
       user.companyName = req.body.companyName || user.companyName;
@@ -193,6 +197,8 @@ router.put('/profile', protect, async (req, res) => {
       memberSince: updatedUser.memberSince,
       skills: updatedUser.skills,
       bio: updatedUser.bio,
+      resume: updatedUser.resume,
+      resumeName: updatedUser.resumeName,
       portfolio: updatedUser.portfolio,
       jobsPosted: updatedUser.jobsPosted,
       totalSpent: updatedUser.totalSpent
@@ -354,6 +360,8 @@ router.get('/users/:id', protect, async (req, res) => {
         memberSince: user.memberSince,
         skills: user.skills,
         bio: user.bio,
+        resume: user.resume,
+        resumeName: user.resumeName,
         portfolio: user.portfolio,
         jobsPosted: user.jobsPosted,
         totalSpent: user.totalSpent

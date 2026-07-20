@@ -106,6 +106,14 @@ export function FreelancerProfile() {
           <div style={{ padding: '1.5rem', borderTop: '1px solid var(--color-border)', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <Button variant="primary" fullWidth>Invite to Job</Button>
             <Button variant="outline" fullWidth icon={<MessageSquare size={16} />}>Send Message</Button>
+            
+            {profile.resume && (
+              <a href={profile.resume} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none', marginTop: '0.5rem' }}>
+                <Button variant="secondary" fullWidth icon={<FileText size={16} />}>
+                  📄 View Resume ({profile.resumeName ? profile.resumeName.split('.').pop().toUpperCase() : 'PDF'})
+                </Button>
+              </a>
+            )}
           </div>
         </Card>
       </div>
@@ -186,35 +194,83 @@ export function FreelancerProfile() {
           </CardContent>
         </Card>
 
+        {/* Resume / CV Section */}
+        {profile.resume && (
+          <Card>
+            <CardHeader style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ fontSize: '1.25rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                <FileText size={20} color="var(--color-primary)" /> Resume / CV Document
+              </h2>
+            </CardHeader>
+            <CardContent>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.25rem', backgroundColor: 'var(--color-bg-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                  <FileText size={28} color="var(--color-primary)" />
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>{profile.resumeName || 'Freelancer_Resume.pdf'}</div>
+                    <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>Verified document hosted on Cloudinary</div>
+                  </div>
+                </div>
+                <a href={profile.resume} target="_blank" rel="noopener noreferrer" style={{ textDecoration: 'none' }}>
+                  <Button variant="primary" size="sm" icon={<LinkIcon size={14} />}>
+                    Open Resume Document
+                  </Button>
+                </a>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* Portfolio Projects & Links */}
         <Card>
           <CardHeader>
-            <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Portfolio Projects</h2>
+            <h2 style={{ fontSize: '1.25rem', margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Briefcase size={20} color="var(--color-primary)" /> Portfolio Projects & Links
+            </h2>
           </CardHeader>
           <CardContent>
             {profile.portfolio && profile.portfolio.length > 0 ? (
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: '1rem' }}>
                 {profile.portfolio.map((item, i) => (
                   <a 
                     key={i} 
                     href={item.link || '#'} 
                     target="_blank" 
                     rel="noopener noreferrer" 
-                    style={{ padding: '1rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-bg-subtle)', textDecoration: 'none', color: 'inherit' }}
+                    style={{ 
+                      padding: '1.25rem', 
+                      border: '1px solid var(--color-border)', 
+                      borderRadius: 'var(--radius-md)', 
+                      backgroundColor: 'var(--color-bg-subtle)', 
+                      textDecoration: 'none', 
+                      color: 'inherit',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justify: 'space-between',
+                      transition: 'border-color 0.2s ease'
+                    }}
                   >
-                    <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--color-primary)', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <LinkIcon size={14} /> {item.title}
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--color-primary)', marginBottom: '0.35rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                        <LinkIcon size={16} /> {item.title}
+                      </div>
+                      {item.description && (
+                        <p style={{ fontSize: '0.85rem', color: 'var(--color-text-base)', margin: '0 0 0.75rem 0', lineHeight: 1.4 }}>
+                          {item.description}
+                        </p>
+                      )}
                     </div>
-                    {item.description && (
-                      <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.4 }}>
-                        {item.description}
-                      </p>
+                    {item.link && (
+                      <div style={{ fontSize: '0.75rem', color: 'var(--color-primary)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
+                        Visit Live Project ↗
+                      </div>
                     )}
                   </a>
                 ))}
               </div>
             ) : (
               <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
-                No portfolio items attached yet.
+                No portfolio project links attached yet.
               </div>
             )}
           </CardContent>

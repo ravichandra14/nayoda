@@ -21,6 +21,17 @@ export function ProfileBuilder() {
   const [skills, setSkills] = useState([]);
   const [newSkill, setNewSkill] = useState('');
   
+  // Resume state
+  const [resume, setResume] = useState('');
+  const [resumeName, setResumeName] = useState('');
+  const [isUploadingResume, setIsUploadingResume] = useState(false);
+
+  // Portfolio projects state
+  const [portfolio, setPortfolio] = useState([]);
+  const [projTitle, setProjTitle] = useState('');
+  const [projLink, setProjLink] = useState('');
+  const [projDesc, setProjDesc] = useState('');
+
   // Change Password state
   const [currentPassword, setCurrentPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -41,6 +52,9 @@ export function ProfileBuilder() {
       setHourlyRate(currentUser.hourlyRate || '₹1,500/hr');
       setCompanyName(currentUser.companyName || '');
       setSkills(currentUser.skills || []);
+      setResume(currentUser.resume || '');
+      setResumeName(currentUser.resumeName || '');
+      setPortfolio(currentUser.portfolio || []);
     }
   }, [currentUser]);
 
@@ -58,6 +72,48 @@ export function ProfileBuilder() {
     } finally {
       setIsUploading(false);
     }
+  };
+
+  const handleResumeUpload = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    setIsUploadingResume(true);
+    try {
+      const uploadRes = await api.upload(file);
+      setResume(uploadRes.url);
+      setResumeName(uploadRes.name || file.name);
+      alert('Resume uploaded successfully via Cloudinary!');
+    } catch (error) {
+      alert(`Resume upload failed: ${error.message}`);
+    } finally {
+      setIsUploadingResume(false);
+    }
+  };
+
+  const handleRemoveResume = () => {
+    setResume('');
+    setResumeName('');
+  };
+
+  const handleAddPortfolioProject = () => {
+    if (!projTitle.trim()) {
+      alert('Please enter a project title.');
+      return;
+    }
+    const newProj = {
+      title: projTitle.trim(),
+      link: projLink.trim() || '#',
+      description: projDesc.trim()
+    };
+    setPortfolio([...portfolio, newProj]);
+    setProjTitle('');
+    setProjLink('');
+    setProjDesc('');
+  };
+
+  const handleRemovePortfolioProject = (indexToRemove) => {
+    setPortfolio(portfolio.filter((_, idx) => idx !== indexToRemove));
   };
 
   const handleAddSkill = () => {
@@ -82,7 +138,10 @@ export function ProfileBuilder() {
         title,
         hourlyRate,
         companyName,
-        skills
+        skills,
+        resume,
+        resumeName,
+        portfolio
       };
       await api.auth.updateProfile(payload);
       await refreshUser();
@@ -278,6 +337,126 @@ export function ProfileBuilder() {
               </div>
             </CardContent>
           </Card>
+        )}
+
+        {/* Freelancer Specifics: Resume & Portfolio Projects */}
+        {currentUser.role === 'freelancer' && (
+          <>
+            {/* Resume Upload Card */}
+            <Card>
+              <CardHeader>
+                <h2 className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <FileText size={20} color="var(--color-primary)" />
+                  Resume / CV Document
+                </h2>
+              </CardHeader>
+              <CardContent>
+                <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginBottom: '1.25rem' }}>
+                  Upload your professional Resume (PDF, DOCX, or Image). Clients can inspect and download your resume directly from your profile.
+                </p>
+
+                {resume ? (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '1rem 1.25rem', backgroundColor: 'var(--color-bg-subtle)', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+                      <FileText size={24} color="var(--color-primary)" />
+                      <div>
+                        <div style={{ fontWeight: 600, fontSize: '0.95rem' }}>{resumeName || 'Freelancer_Resume.pdf'}</div>
+                        <a href={resume} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.8rem', color: 'var(--color-primary)', textDecoration: 'underline' }}>
+                          View Document Link (Cloudinary)
+                        </a>
+                      </div>
+                    </div>
+                    <Button variant="outline" size="sm" onClick={handleRemoveResume} icon={<Trash2 size={14} />}>
+                      Remove
+                    </Button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '2rem', border: '2px dashed var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-bg-subtle)' }}>
+                    <Upload size={32} color="var(--color-text-muted)" style={{ marginBottom: '0.75rem' }} />
+                    <p style={{ fontSize: '0.875rem', fontWeight: 600, margin: '0 0 0.25rem 0' }}>Upload your Resume file</p>
+                    <p style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', margin: '0 0 1rem 0' }}>PDF, DOCX, PNG, JPG (Cloudinary Storage)</p>
+                    <label className="button button-primary button-sm" style={{ cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      <Upload size={16} /> {isUploadingResume ? 'Uploading to Cloudinary...' : 'Select Resume File'}
+                      <input type="file" onChange={handleResumeUpload} accept=".pdf,.doc,.docx,image/*" style={{ display: 'none' }} disabled={isUploadingResume} />
+                    </label>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            {/* Portfolio Projects & Links Manager */}
+            <Card>
+              <CardHeader>
+                <h2 className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <Briefcase size={20} color="var(--color-primary)" />
+                  Portfolio Projects & Links
+                </h2>
+              </CardHeader>
+              <CardContent>
+                <p style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', marginBottom: '1.25rem' }}>
+                  Add live project links (GitHub, Behance, Live Demos) to showcase to clients on your profile.
+                </p>
+
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem', backgroundColor: 'var(--color-bg-subtle)', padding: '1.25rem', borderRadius: 'var(--radius-md)', marginBottom: '1.5rem', border: '1px solid var(--color-border)' }}>
+                  <h4 style={{ margin: 0, fontSize: '0.9rem', fontWeight: 600 }}>Add New Project Link</h4>
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+                    <Input 
+                      placeholder="Project Title (e.g. E-Commerce App)" 
+                      value={projTitle}
+                      onChange={(e) => setProjTitle(e.target.value)}
+                    />
+                    <Input 
+                      placeholder="Project URL (e.g. https://github.com/...)" 
+                      value={projLink}
+                      onChange={(e) => setProjLink(e.target.value)}
+                    />
+                  </div>
+                  <Input 
+                    placeholder="Brief Description (e.g. Built with React, Node.js, and Stripe)" 
+                    value={projDesc}
+                    onChange={(e) => setProjDesc(e.target.value)}
+                  />
+                  <div style={{ display: 'flex', justifyContent: 'flex-end' }}>
+                    <Button variant="primary" size="sm" onClick={handleAddPortfolioProject} icon={<Plus size={16} />}>
+                      Add Project to Profile
+                    </Button>
+                  </div>
+                </div>
+
+                {/* List of Portfolio Items */}
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+                  {portfolio.map((proj, idx) => (
+                    <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', padding: '1rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-bg-base)' }}>
+                      <div style={{ flex: 1, paddingRight: '1rem' }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.95rem', color: 'var(--color-primary)', marginBottom: '0.25rem' }}>
+                          {proj.title}
+                        </div>
+                        {proj.link && (
+                          <a href={proj.link} target="_blank" rel="noopener noreferrer" style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', display: 'inline-block', marginBottom: '0.5rem', wordBreak: 'break-all' }}>
+                            🔗 {proj.link}
+                          </a>
+                        )}
+                        {proj.description && (
+                          <p style={{ margin: 0, fontSize: '0.85rem', color: 'var(--color-text-base)', lineHeight: 1.4 }}>
+                            {proj.description}
+                          </p>
+                        )}
+                      </div>
+                      <Button variant="outline" size="sm" onClick={() => handleRemovePortfolioProject(idx)} icon={<Trash2 size={14} />}>
+                        Delete
+                      </Button>
+                    </div>
+                  ))}
+
+                  {portfolio.length === 0 && (
+                    <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem', textAlign: 'center', padding: '1rem 0' }}>
+                      No portfolio project links added yet.
+                    </div>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
+          </>
         )}
 
         {/* Project Rating & Feedback Summary */}
