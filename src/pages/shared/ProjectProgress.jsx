@@ -13,6 +13,7 @@ import {
   MoreVertical,
   Paperclip,
   Smile,
+  ExternalLink,
   Send,
   CheckCheck,
   Star
@@ -24,6 +25,50 @@ import io from 'socket.io-client';
 import { api } from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';
 import './SharedPages.css';
+
+function ProgressLogItem({ log }) {
+  const [expanded, setExpanded] = useState(false);
+  const text = log.text || '';
+  const isLong = text.length > 160;
+  const displayText = (!expanded && isLong) ? `${text.substring(0, 160)}...` : text;
+
+  return (
+    <div style={{ padding: '0.85rem 1rem', borderBottom: '1px solid var(--color-border)' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', color: 'var(--color-text-muted)', marginBottom: '0.35rem' }}>
+        <Calendar size={12} /> {log.date}
+      </div>
+      <p style={{ 
+        fontSize: '0.875rem', 
+        margin: 0, 
+        whiteSpace: 'pre-wrap', 
+        overflowWrap: 'anywhere', 
+        wordBreak: 'break-word',
+        lineHeight: 1.5,
+        color: 'var(--color-text-base)'
+      }}>
+        {displayText}
+      </p>
+      {isLong && (
+        <button
+          onClick={() => setExpanded(!expanded)}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: 'var(--color-primary)',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            padding: 0,
+            marginTop: '0.35rem',
+            display: 'inline-block'
+          }}
+        >
+          {expanded ? 'Show Less ▲' : 'Read More ▼'}
+        </button>
+      )}
+    </div>
+  );
+}
 
 const projectsData = {
   1: {
@@ -138,6 +183,7 @@ export function ProjectProgress() {
   const [showReviewModal, setShowReviewModal] = useState(false);
 
   const chatMessagesRef = useRef(null);
+  const milestoneFileInputRef = useRef(null);
 
   const loadProjectData = async () => {
     try {
@@ -219,6 +265,25 @@ export function ProjectProgress() {
     }
   }, [project, reviews, isLoading]);
 
+  const getFileUrl = (file) => {
+    if (!file) return '#';
+    let str = typeof file === 'string' ? file : (file.url || file.path || file.filename || '');
+    if (!str) return '#';
+    if (str.startsWith('http://') || str.startsWith('https://')) return str;
+    str = str.replace(/^\/?(uploads\/)?/, '');
+    return `http://localhost:5000/uploads/${str}`;
+  };
+
+  const formatFileName = (file) => {
+    if (!file) return 'deliverables.zip';
+    let str = typeof file === 'string' ? file : (file.name || file.url || file.filename || '');
+    if (str.includes('/')) {
+      str = str.split('/').pop().split('?')[0];
+    }
+    str = str.replace(/^\d+-(.+)$/, '$1');
+    return decodeURIComponent(str);
+  };
+
   if (isLoading || !project) {
     return <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>Loading project progress...</div>;
   }
@@ -243,14 +308,30 @@ export function ProjectProgress() {
     setMessageText('');
   };
 
+  const handleMilestoneFileSelect = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const MAX_SIZE_MB = 25;
+    if (file.size > MAX_SIZE_MB * 1024 * 1024) {
+      alert(`File size exceeds limit (${MAX_SIZE_MB}MB). Please select a smaller deliverable file.`);
+      return;
+    }
+
+    setSelectedFile(file.name);
+    setSelectedFileObject(file);
+  };
+
   const handleSubmitMilestone = async (milestoneId) => {
+    if (!selectedFileObject) {
+      alert('Please select a deliverable file to upload before submitting.');
+      return;
+    }
+
     setIsActionLoading(true);
     try {
-      let fileName = 'deliverables_v1.zip';
-      if (selectedFileObject) {
-        const uploadResult = await api.upload(selectedFileObject);
-        fileName = uploadResult.name;
-      }
+      const uploadResult = await api.upload(selectedFileObject);
+      const fileName = uploadResult.url || uploadResult.name;
       
       const updated = await api.projects.updateMilestone(id, milestoneId, 'submit', {
         fileName,
@@ -260,7 +341,7 @@ export function ProjectProgress() {
       setSelectedFile(null);
       setSelectedFileObject(null);
       setSubmissionNotes('');
-      alert('Milestone deliverables submitted for review!');
+      alert('Milestone deliverables submitted successfully for review!');
     } catch (error) {
       alert(`Submission failed: ${error.message}`);
     } finally {
@@ -559,7 +640,20 @@ export function ProjectProgress() {
                             <div style={{ padding: '1rem', backgroundColor: 'var(--color-bg-subtle)', borderRadius: 'var(--radius-md)', marginBottom: '1rem' }}>
                               <div style={{ fontWeight: 600, fontSize: '0.875rem', marginBottom: '0.25rem' }}>Submitted Deliverables:</div>
                               <div style={{ fontSize: '0.875rem', display: 'flex', alignItems: 'center', gap: '0.5rem', color: 'var(--color-primary)' }}>
-                                <Paperclip size={14} /> {m.submittedFile || 'deliverables_v1.zip'}
+                                {m.submittedFile ? (
+                                  <a 
+                                    href={getFileUrl(m.submittedFile)} 
+                                    target="_blank" 
+                                    rel="noopener noreferrer"
+                                    style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem', color: 'var(--color-primary)', fontWeight: 600, textDecoration: 'none' }}
+                                  >
+                                    <Paperclip size={14} />
+                                    <span>{formatFileName(m.submittedFile)}</span>
+                                    <ExternalLink size={12} />
+                                  </a>
+                                ) : (
+                                  <span><Paperclip size={14} /> deliverables_v1.zip</span>
+                                )}
                               </div>
                               {m.submittedNotes && (
                                 <div style={{ fontSize: '0.875rem', color: 'var(--color-text-base)', marginTop: '0.5rem', borderTop: '1px solid var(--color-border)', paddingTop: '0.5rem' }}>
@@ -617,66 +711,81 @@ export function ProjectProgress() {
                               </div>
                             )}
                             {isClient ? (
-                              <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                  <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
                                 <Clock size={16} /> Awaiting delivery submissions from freelancer.
                               </div>
                             ) : (
                               <div>
-                                {isSubmittable ? (
-                                  <div>
-                                    <p style={{ fontSize: '0.875rem', color: 'var(--color-text-base)', marginBottom: '1rem' }}>Upload deliverables to submit this milestone for review.</p>
-                                    <div 
-                                      onClick={() => fileInputRef.current?.click()}
-                                      style={{ 
-                                        border: '2px dashed var(--color-border)', 
-                                        borderRadius: 'var(--radius-md)', 
-                                        padding: '1.5rem', 
-                                        textAlign: 'center', 
-                                        backgroundColor: selectedFile ? 'rgba(99, 102, 241, 0.05)' : 'var(--color-bg-base)',
-                                        cursor: 'pointer',
-                                        transition: 'all 0.2s ease',
-                                        marginBottom: '1rem'
-                                      }}
-                                    >
-                                      <Upload size={24} style={{ color: selectedFile ? 'var(--color-primary)' : 'var(--color-text-muted)', marginBottom: '0.5rem' }} />
-                                      {selectedFile ? (
-                                        <div>
-                                          <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-primary)' }}>{selectedFile}</div>
-                                          <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '0.25rem' }}>Click to replace file</div>
-                                        </div>
-                                      ) : (
-                                        <div>
-                                          <div style={{ fontSize: '0.875rem', fontWeight: 500 }}>Click to select mockup file</div>
-                                          <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Supported: .zip, .png, .pdf (Max 25MB)</div>
-                                        </div>
-                                      )}
-                                    </div>
-                                    <div style={{ margin: '1rem 0' }}>
-                                      <label className="input-label" style={{ fontSize: '0.875rem', marginBottom: '0.25rem', display: 'block' }}>Submission Description / Notes</label>
-                                      <textarea
-                                        value={submissionNotes}
-                                        onChange={(e) => setSubmissionNotes(e.target.value)}
-                                        placeholder="Add a description of the work completed or notes for the client..."
-                                        rows={3}
-                                        style={{
-                                          width: '100%',
-                                          padding: '0.5rem',
-                                          borderRadius: 'var(--radius-md)',
-                                          border: '1px solid var(--color-border)',
-                                          backgroundColor: 'var(--color-bg-base)',
-                                          color: 'var(--color-text-base)',
-                                          fontSize: '0.875rem',
-                                          resize: 'none'
-                                        }}
-                                      />
-                                    </div>
-                                    <div style={{ display: 'flex', gap: '1rem' }}>
-                                      <Button variant="primary" size="sm" disabled={!selectedFile} onClick={() => handleSubmitMilestone(m._id)}>Submit Milestone</Button>
-                                      {selectedFile && (
-                                        <Button variant="outline" size="sm" onClick={() => setSelectedFile(null)}>Clear File</Button>
-                                      )}
-                                    </div>
-                                  </div>
+                                 {isSubmittable ? (
+                                   <div>
+                                     <p style={{ fontSize: '0.875rem', color: 'var(--color-text-base)', marginBottom: '1rem' }}>Upload deliverables to submit this milestone for review.</p>
+                                     <input 
+                                       type="file" 
+                                       ref={milestoneFileInputRef} 
+                                       onChange={handleMilestoneFileSelect} 
+                                       style={{ display: 'none' }} 
+                                     />
+                                     <div 
+                                       onClick={() => !isActionLoading && milestoneFileInputRef.current?.click()}
+                                       style={{ 
+                                         border: '2px dashed var(--color-border)', 
+                                         borderRadius: 'var(--radius-md)', 
+                                         padding: '1.5rem', 
+                                         textAlign: 'center', 
+                                         backgroundColor: selectedFile ? 'rgba(99, 102, 241, 0.05)' : 'var(--color-bg-base)',
+                                         cursor: isActionLoading ? 'not-allowed' : 'pointer',
+                                         opacity: isActionLoading ? 0.6 : 1,
+                                         transition: 'all 0.2s ease',
+                                         marginBottom: '1rem'
+                                       }}
+                                     >
+                                       <Upload size={24} style={{ color: selectedFile ? 'var(--color-primary)' : 'var(--color-text-muted)', marginBottom: '0.5rem' }} />
+                                       {selectedFile ? (
+                                         <div>
+                                           <div style={{ fontSize: '0.875rem', fontWeight: 600, color: 'var(--color-primary)' }}>{selectedFile}</div>
+                                           <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '0.25rem' }}>Click to replace file</div>
+                                         </div>
+                                       ) : (
+                                         <div>
+                                           <div style={{ fontSize: '0.875rem', fontWeight: 500 }}>Click to select deliverable file</div>
+                                           <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)' }}>Supported: .zip, .png, .pdf, .docx (Max 25MB)</div>
+                                         </div>
+                                       )}
+                                     </div>
+                                     <div style={{ margin: '1rem 0' }}>
+                                       <label className="input-label" style={{ fontSize: '0.875rem', marginBottom: '0.25rem', display: 'block' }}>Submission Description / Notes</label>
+                                       <textarea
+                                         value={submissionNotes}
+                                         onChange={(e) => setSubmissionNotes(e.target.value)}
+                                         placeholder="Add a description of the work completed or notes for the client..."
+                                         rows={3}
+                                         disabled={isActionLoading}
+                                         style={{
+                                           width: '100%',
+                                           padding: '0.5rem',
+                                           borderRadius: 'var(--radius-md)',
+                                           border: '1px solid var(--color-border)',
+                                           backgroundColor: 'var(--color-bg-base)',
+                                           color: 'var(--color-text-base)',
+                                           fontSize: '0.875rem',
+                                           resize: 'none'
+                                         }}
+                                       />
+                                     </div>
+                                     <div style={{ display: 'flex', gap: '1rem' }}>
+                                       <Button 
+                                         variant="primary" 
+                                         size="sm" 
+                                         disabled={!selectedFile || isActionLoading} 
+                                         onClick={() => handleSubmitMilestone(m._id)}
+                                       >
+                                         {isActionLoading ? 'Uploading Deliverables...' : 'Submit Milestone'}
+                                       </Button>
+                                       {selectedFile && !isActionLoading && (
+                                         <Button variant="outline" size="sm" onClick={() => { setSelectedFile(null); setSelectedFileObject(null); }}>Clear File</Button>
+                                       )}
+                                     </div>
+                                   </div>
                                 ) : (
                                   <div style={{ fontSize: '0.875rem', color: 'var(--color-text-muted)' }}>
                                     Awaiting completion of previous milestones.
@@ -714,15 +823,16 @@ export function ProjectProgress() {
                 <h3 style={{ fontSize: '1.125rem', margin: 0 }}>Progress Logs</h3>
               </CardHeader>
               <CardContent style={{ padding: 0 }}>
-                <div style={{ display: 'flex', flexDirection: 'column' }}>
-                  {project.logs.map((log, index) => (
-                    <div key={index} style={{ padding: '1rem', borderBottom: '1px solid var(--color-border)' }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontSize: '0.75rem', color: 'var(--color-text-muted)', marginBottom: '0.25rem' }}>
-                        <Calendar size={12} /> {log.date}
-                      </div>
-                      <p style={{ fontSize: '0.875rem', margin: 0 }}>{log.text}</p>
+                <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '420px', overflowY: 'auto' }}>
+                  {project.logs && project.logs.length > 0 ? (
+                    project.logs.map((log, index) => (
+                      <ProgressLogItem key={index} log={log} />
+                    ))
+                  ) : (
+                    <div style={{ padding: '1.25rem', color: 'var(--color-text-muted)', fontSize: '0.875rem', textAlign: 'center' }}>
+                      No progress logs added yet.
                     </div>
-                  ))}
+                  )}
                 </div>
 
                 {!isClient && (

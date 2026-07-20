@@ -52,7 +52,7 @@ export function ProposalsReview() {
 
   const handleCounterClick = (proposal) => {
     setSelectedProposal(proposal);
-    setCounterAmount(proposal.bidAmount.replace('₹', ''));
+    setCounterAmount(proposal.bidAmount ? proposal.bidAmount.replace(/[^0-9,.]/g, '') : '');
     setCounterMessage('');
     setShowCounterModal(true);
   };
@@ -63,7 +63,7 @@ export function ProposalsReview() {
     try {
       await api.proposals.update(selectedProposal._id, {
         status: 'Counter-Offered',
-        bidAmount: `$${counterAmount}`
+        bidAmount: `₹${counterAmount.replace(/[^0-9,.]/g, '')}`
       });
       alert('Counter-Offer Sent Successfully!');
       setShowCounterModal(false);

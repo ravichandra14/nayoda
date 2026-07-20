@@ -26,6 +26,50 @@ function StarRating({ rating, size = 16 }) {
   );
 }
 
+function CompletedLogItem({ log }) {
+  const [expanded, setExpanded] = useState(false);
+  const text = log.text || '';
+  const isLong = text.length > 150;
+  const displayText = (!expanded && isLong) ? `${text.substring(0, 150)}...` : text;
+
+  return (
+    <div style={{ padding: '0.85rem 1.25rem', borderBottom: '1px solid var(--color-border)' }}>
+      <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+        <Clock size={11} /> {log.date}
+      </div>
+      <p style={{ 
+        margin: 0, 
+        fontSize: '0.825rem', 
+        lineHeight: 1.5, 
+        whiteSpace: 'pre-wrap', 
+        overflowWrap: 'anywhere', 
+        wordBreak: 'break-word',
+        color: 'var(--color-text-base)'
+      }}>
+        {displayText}
+      </p>
+      {isLong && (
+        <button
+          onClick={() => setExpanded(!expanded)}
+          style={{
+            background: 'none',
+            border: 'none',
+            color: 'var(--color-primary)',
+            fontSize: '0.75rem',
+            fontWeight: 600,
+            cursor: 'pointer',
+            padding: 0,
+            marginTop: '0.25rem',
+            display: 'inline-block'
+          }}
+        >
+          {expanded ? 'Show Less ▲' : 'Read More ▼'}
+        </button>
+      )}
+    </div>
+  );
+}
+
 export function CompletedProject() {
   const { id } = useParams();
   const location = useLocation();
@@ -366,14 +410,11 @@ export function CompletedProject() {
                 <h3 style={{ fontSize: '1rem', margin: 0 }}>Activity Log</h3>
               </CardHeader>
               <CardContent style={{ padding: 0 }}>
-                {project.logs.map((log, idx) => (
-                  <div key={idx} style={{ padding: '0.85rem 1.25rem', borderBottom: idx < project.logs.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--color-text-muted)', marginBottom: '0.2rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
-                      <Clock size={11} /> {log.date}
-                    </div>
-                    <p style={{ margin: 0, fontSize: '0.8rem', lineHeight: 1.4 }}>{log.text}</p>
-                  </div>
-                ))}
+                <div style={{ display: 'flex', flexDirection: 'column', maxHeight: '380px', overflowY: 'auto' }}>
+                  {project.logs.map((log, idx) => (
+                    <CompletedLogItem key={idx} log={log} />
+                  ))}
+                </div>
               </CardContent>
             </Card>
           )}

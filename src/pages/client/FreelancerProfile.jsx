@@ -9,6 +9,7 @@ import './ClientPages.css';
 export function FreelancerProfile() {
   const { id } = useParams();
   const [profile, setProfile] = useState(null);
+  const [userReviews, setUserReviews] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -16,6 +17,12 @@ export function FreelancerProfile() {
       try {
         const data = await api.auth.getUser(id);
         setProfile(data);
+        try {
+          const reviewsData = await api.reviews.getForUser(id);
+          setUserReviews(reviewsData || []);
+        } catch (err) {
+          console.error('Failed to load user reviews:', err.message);
+        }
       } catch (error) {
         console.error('Failed to load freelancer profile:', error.message);
       } finally {
@@ -46,6 +53,9 @@ export function FreelancerProfile() {
     return name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
   };
 
+  const avgRatingDisplay = profile.rating || 5.0;
+  const reviewCountDisplay = userReviews.length > 0 ? userReviews.length : (profile.reviews || 0);
+
   return (
     <div className="animate-fade-in" style={{ maxWidth: '1000px', margin: '0 auto', display: 'flex', gap: '2rem' }}>
       {/* Left Sidebar - Profile Info */}
@@ -71,21 +81,21 @@ export function FreelancerProfile() {
           <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ color: 'var(--color-text-muted)' }}>Hourly Rate</span>
-              <span style={{ fontWeight: 600, fontSize: '1.125rem' }}>{profile.rate || '$50/hr'}</span>
+              <span style={{ fontWeight: 600, fontSize: '1.125rem' }}>{profile.rate || '₹3,500/day'}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ color: 'var(--color-text-muted)' }}>Job Success</span>
               <span style={{ fontWeight: 600 }}>{profile.successRate || '98%'}</span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ color: 'var(--color-text-muted)' }}>Rating</span>
+              <span style={{ color: 'var(--color-text-muted)' }}>Overall Rating</span>
               <span style={{ fontWeight: 600, display: 'flex', alignItems: 'center', gap: '0.25rem' }}>
-                <Star size={16} fill="#F59E0B" color="#F59E0B" /> {profile.rating || '5.0'}
+                <Star size={16} fill="#F59E0B" color="#F59E0B" /> {avgRatingDisplay} <span style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', fontWeight: 400 }}>({reviewCountDisplay})</span>
               </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ color: 'var(--color-text-muted)' }}>Total Earned</span>
-              <span style={{ fontWeight: 600 }}>{profile.earned || '$10k+'}</span>
+              <span style={{ fontWeight: 600 }}>{profile.earned || '₹1,00,000+'}</span>
             </div>
           </div>
 
@@ -106,6 +116,51 @@ export function FreelancerProfile() {
             <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.6, color: 'var(--color-text-base)' }}>
               {profile.bio || 'No biography details provided yet.'}
             </div>
+          </CardContent>
+        </Card>
+
+        {/* Individual Project Ratings & Reviews */}
+        <Card>
+          <CardHeader style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Work History & Project Ratings</h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', fontSize: '0.9rem', fontWeight: 600 }}>
+              <Star size={18} fill="#F59E0B" color="#F59E0B" />
+              <span>{avgRatingDisplay}</span>
+              <span style={{ color: 'var(--color-text-muted)', fontWeight: 400 }}>({reviewCountDisplay} project reviews)</span>
+            </div>
+          </CardHeader>
+          <CardContent>
+            {userReviews.length === 0 ? (
+              <div style={{ color: 'var(--color-text-muted)', padding: '1rem 0', fontSize: '0.875rem' }}>
+                No completed project reviews submitted yet.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem' }}>
+                {userReviews.map((rev) => (
+                  <div key={rev._id} style={{ paddingBottom: '1.25rem', borderBottom: '1px solid var(--color-border)' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '0.5rem' }}>
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '1rem', fontWeight: 600, color: 'var(--color-text-base)' }}>
+                          {rev.projectId?.title || 'Project Engagement'}
+                        </h4>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', marginTop: '0.15rem' }}>
+                          Reviewed by <strong style={{ color: 'var(--color-text-base)' }}>{rev.reviewerId?.name || 'Client'}</strong> • {new Date(rev.createdAt || Date.now()).toLocaleDateString()}
+                        </div>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.15rem', alignItems: 'center' }}>
+                        {[1, 2, 3, 4, 5].map(s => (
+                          <Star key={s} size={14} fill={s <= rev.rating ? "#F59E0B" : "none"} color="#F59E0B" />
+                        ))}
+                        <span style={{ fontWeight: 600, fontSize: '0.875rem', marginLeft: '0.35rem' }}>{rev.rating}.0</span>
+                      </div>
+                    </div>
+                    <p style={{ margin: 0, fontSize: '0.875rem', lineHeight: 1.5, color: 'var(--color-text-base)', fontStyle: 'italic', backgroundColor: 'var(--color-bg-subtle)', padding: '0.75rem', borderRadius: 'var(--radius-md)' }}>
+                      "{rev.comment}"
+                    </p>
+                  </div>
+                ))}
+              </div>
+            )}
           </CardContent>
         </Card>
 

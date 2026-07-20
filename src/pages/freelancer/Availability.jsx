@@ -17,7 +17,7 @@ export function Availability() {
       slots.push(
         <div key={i} style={{ display: 'flex', borderBottom: '1px solid var(--color-border)', height: '60px' }}>
           <div style={{ width: '60px', borderRight: '1px solid var(--color-border)', padding: '0.5rem', fontSize: '0.75rem', color: 'var(--color-text-muted)', textAlign: 'right' }}>
-            {i > 12 ? `₹${i-12} PM` : i === 12 ? '12 PM' : `₹${i} AM`}
+            {i > 12 ? `${i-12} PM` : i === 12 ? '12 PM' : `${i} AM`}
           </div>
           {days.map((day, idx) => {
             // Mock some booked/unavailable slots

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { 
   Briefcase, 
   Users, 
@@ -10,7 +10,8 @@ import {
   CheckCircle, 
   MessageSquare,
   ArrowRight,
-  User
+  User,
+  FileText
 } from 'lucide-react';
 import { Card } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
@@ -20,6 +21,7 @@ import { useAuth } from '../../context/AuthContext';
 import './ClientPages.css';
 
 export function ClientHome() {
+  const navigate = useNavigate();
   const { currentUser } = useAuth();
   const [projects, setProjects] = useState([]);
   const [proposals, setProposals] = useState([]);
@@ -77,10 +79,10 @@ export function ClientHome() {
   const ongoingProjectsCount = clientProjects.filter(p => p.status === 'In Progress' || p.status === 'Needs Action').length;
 
   const stats = [
-    { title: 'Active Projects', value: activeProjectsCount.toString(), icon: <Briefcase size={20} />, trend: 'Ongoing contracts', isPositive: true },
-    { title: 'Pending Proposals', value: pendingProposals.length.toString(), icon: <Users size={20} />, trend: 'Awaiting your review', isPositive: true },
-    { title: 'Total Spent', value: `₹${totalSpentAmount.toLocaleString()}`, icon: <IndianRupee size={20} />, trend: 'Lifetime spent', isPositive: true },
-    { title: 'Ongoing Projects', value: ongoingProjectsCount.toString(), icon: <Activity size={20} />, trend: 'All on track', isPositive: true },
+    { title: 'Active Projects', value: activeProjectsCount.toString(), icon: <Briefcase size={20} />, trend: 'Ongoing contracts', isPositive: true, path: '/client/projects' },
+    { title: 'Pending Proposals', value: pendingProposals.length.toString(), icon: <Users size={20} />, trend: 'Awaiting your review', isPositive: true, path: '/client/proposals' },
+    { title: 'Total Spent', value: `₹${totalSpentAmount.toLocaleString()}`, icon: <IndianRupee size={20} />, trend: 'Lifetime spent', isPositive: true, path: '/client/payments' },
+    { title: 'Ongoing Projects', value: ongoingProjectsCount.toString(), icon: <Activity size={20} />, trend: 'All on track', isPositive: true, path: '/client/projects' },
   ];
 
   const recommendedFreelancers = aiTalents.slice(0, 3);
@@ -114,14 +116,24 @@ export function ClientHome() {
           <h1 className="page-title">Welcome, {currentUser?.name ? currentUser.name.split(' ')[0] : 'Client'}</h1>
           <p className="page-subtitle">Manage your projects, review proposals, and hire talent.</p>
         </div>
-        <Link to="/client/post-project">
-          <Button variant="primary" icon={<Briefcase size={18} />}>Post a New Project</Button>
-        </Link>
+        <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' }}>
+          <Link to="/client/proposals">
+            <Button variant="outline" icon={<FileText size={18} />}>Review Proposals</Button>
+          </Link>
+          <Link to="/client/post-project">
+            <Button variant="primary" icon={<Briefcase size={18} />}>Post a New Project</Button>
+          </Link>
+        </div>
       </div>
 
       <div className="stats-grid" style={{ marginBottom: '2.5rem' }}>
         {stats.map((stat, idx) => (
-          <Card key={idx} className="stat-card">
+          <Card 
+            key={idx} 
+            className="stat-card"
+            style={{ cursor: stat.path ? 'pointer' : 'default' }}
+            onClick={() => stat.path && navigate(stat.path)}
+          >
             <div className="stat-header">
               <span>{stat.title}</span>
               <div className="stat-icon">{stat.icon}</div>

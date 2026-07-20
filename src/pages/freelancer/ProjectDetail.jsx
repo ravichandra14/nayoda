@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { ArrowLeft, Clock, MapPin, FileText, Star, ShieldCheck, IndianRupee, Upload, Send, Paperclip } from 'lucide-react';
+import { ArrowLeft, Clock, MapPin, FileText, Star, ShieldCheck, IndianRupee, Upload, Send, Paperclip, ExternalLink } from 'lucide-react';
 import { Link, useParams } from 'react-router-dom';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
@@ -27,6 +27,25 @@ export function ProjectDetail() {
     };
     loadProject();
   }, [id]);
+
+  const getFileUrl = (file) => {
+    if (!file) return '#';
+    let str = typeof file === 'string' ? file : (file.url || file.path || file.filename || '');
+    if (!str) return '#';
+    if (str.startsWith('http://') || str.startsWith('https://')) return str;
+    str = str.replace(/^\/?(uploads\/)?/, '');
+    return `http://localhost:5000/uploads/${str}`;
+  };
+
+  const formatFileName = (file) => {
+    if (!file) return 'Attachment';
+    let str = typeof file === 'string' ? file : (file.name || file.url || file.filename || '');
+    if (str.includes('/')) {
+      str = str.split('/').pop().split('?')[0];
+    }
+    str = str.replace(/^\d+-(.+)$/, '$1');
+    return decodeURIComponent(str);
+  };
 
   if (isLoading) {
     return <div style={{ display: 'flex', justifyContent: 'center', padding: '3rem' }}>Loading project details...</div>;
@@ -83,10 +102,17 @@ export function ProjectDetail() {
             <h2 style={{ fontSize: '1.25rem', marginBottom: '1rem' }}>Project Attachments</h2>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
               {project.files.map((file, idx) => (
-                <div key={idx} style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'var(--color-bg-subtle)', padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', width: 'fit-content' }}>
-                  <Paperclip size={16} style={{ color: 'var(--color-primary)' }} />
-                  <span style={{ fontSize: '0.875rem', fontWeight: 500 }}>{file}</span>
-                </div>
+                <a 
+                  key={idx} 
+                  href={getFileUrl(file)} 
+                  target="_blank" 
+                  rel="noopener noreferrer" 
+                  style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', backgroundColor: 'var(--color-bg-subtle)', padding: '0.75rem 1rem', borderRadius: 'var(--radius-md)', border: '1px solid var(--color-border)', width: 'fit-content', color: 'var(--color-primary)', textDecoration: 'none', fontWeight: 500 }}
+                >
+                  <Paperclip size={16} />
+                  <span style={{ fontSize: '0.875rem' }}>{formatFileName(file)}</span>
+                  <ExternalLink size={14} />
+                </a>
               ))}
             </div>
           </div>

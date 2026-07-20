@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthLayout } from './components/layout/AuthLayout';
 import { DashboardLayout } from './components/layout/DashboardLayout';
 
+import { LandingPage } from './pages/LandingPage';
+
 import { Login } from './pages/auth/Login';
 import { Register } from './pages/auth/Register';
 import { VerifyEmail, ResetPassword } from './pages/auth/VerifyReset';
@@ -44,6 +46,9 @@ function App() {
   return (
     <BrowserRouter>
       <Routes>
+        {/* Landing Page Route */}
+        <Route path="/" element={<LandingPage />} />
+
         {/* Auth Routes */}
         <Route path="/auth" element={<AuthLayout />}>
           <Route path="login" element={<Login />} />
@@ -92,6 +97,7 @@ function App() {
           <Route path="users" element={<AdminUsers />} />
           <Route path="disputes" element={<AdminDisputes />} />
           <Route path="notifications" element={<Notifications />} />
+          <Route path="settings" element={<ProfileBuilder />} />
         </Route>
 
         {/* Default Redirect */}

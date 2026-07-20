@@ -16,6 +16,19 @@ router.get('/project/:projectId', protect, async (req, res) => {
   }
 });
 
+// GET reviews received by a user
+router.get('/user/:userId', protect, async (req, res) => {
+  try {
+    const reviews = await Review.find({ revieweeId: req.params.userId })
+      .populate('reviewerId', 'name avatar role companyName')
+      .populate('projectId', 'title budget')
+      .sort({ createdAt: -1 });
+    return res.json(reviews);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+});
+
 // POST submit a review & recalculate rating
 router.post('/', protect, async (req, res) => {
   const { projectId, rating, comment } = req.body;

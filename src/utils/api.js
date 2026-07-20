@@ -59,6 +59,14 @@ export const api = {
       });
       return handleResponse(res);
     },
+    changePassword: async (passwordData) => {
+      const res = await fetch(`${API_BASE}/auth/change-password`, {
+        method: 'PUT',
+        headers: getHeaders(),
+        body: JSON.stringify(passwordData)
+      });
+      return handleResponse(res);
+    },
     getUser: async (id) => {
       const res = await fetch(`${API_BASE}/auth/users/${id}`, {
         method: 'GET',
@@ -274,6 +282,13 @@ export const api = {
   reviews: {
     getForProject: async (projectId) => {
       const res = await fetch(`${API_BASE}/reviews/project/${projectId}`, {
+        method: 'GET',
+        headers: getHeaders()
+      });
+      return handleResponse(res);
+    },
+    getForUser: async (userId) => {
+      const res = await fetch(`${API_BASE}/reviews/user/${userId}`, {
         method: 'GET',
         headers: getHeaders()
       });

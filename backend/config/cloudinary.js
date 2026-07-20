@@ -1,3 +1,6 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
 import { v2 as cloudinary } from 'cloudinary';
 import { CloudinaryStorage } from 'multer-storage-cloudinary';
 import multer from 'multer';
@@ -13,7 +16,7 @@ const storage = new CloudinaryStorage({
   params: {
     folder: 'skillsphere_attachments',
     allowed_formats: ['jpg', 'png', 'jpeg', 'pdf', 'docx', 'zip'],
-    resource_type: 'auto' // Supports non-image files such as pdf, zip, docx
+    resource_type: 'auto'
   }
 });
 

@@ -36,6 +36,12 @@ export function Proposals() {
     }
   }, [currentUser]);
 
+  const formatRupees = (val) => {
+    if (!val) return '₹0';
+    const clean = val.replace(/^\$/, '₹');
+    return clean.startsWith('₹') ? clean : `₹${clean}`;
+  };
+
   const proposals = proposalsList.map(p => {
     const project = projectsList.find(proj => proj._id === p.projectId);
     
@@ -61,11 +67,11 @@ export function Proposals() {
       jobTitle: project ? project.title : 'Unknown Project',
       client: project ? project.clientName : 'Unknown Client',
       submitted: p.submitted || 'Just now',
-      bid: p.bidAmount,
+      bid: formatRupees(p.bidAmount),
       status: p.status,
       statusColor,
       icon,
-      counterAmount: p.counterAmount || '',
+      counterAmount: p.counterAmount ? formatRupees(p.counterAmount) : formatRupees(p.bidAmount),
       counterMessage: p.counterMessage || ''
     };
   });
@@ -86,7 +92,7 @@ export function Proposals() {
       } else {
         await api.proposals.update(selectedProposal._id, { status: 'Rejected' });
       }
-      alert(`₹${action} successful!`);
+      alert(`${action} successful!`);
       setShowCounterModal(false);
       loadData();
     } catch (error) {

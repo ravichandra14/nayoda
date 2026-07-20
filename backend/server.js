@@ -1,8 +1,10 @@
+import dotenv from 'dotenv';
+dotenv.config();
+
 import express from 'express';
 import http from 'http';
 import { Server } from 'socket.io';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import { connectDB } from './config/db.js';
 import { socketHandler } from './config/socketHandler.js';
 
@@ -14,8 +16,6 @@ import transactionRoutes from './routes/transactionRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import disputeRoutes from './routes/disputeRoutes.js';
 import reviewRoutes from './routes/reviewRoutes.js';
-
-dotenv.config();
 
 // Connect to MongoDB Atlas
 connectDB();

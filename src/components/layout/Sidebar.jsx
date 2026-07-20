@@ -31,6 +31,7 @@ export function Sidebar({ role, isOpen, onClose }) {
   const clientLinks = [
     { name: 'Dashboard', path: '/client', icon: <Home size={20} /> },
     { name: 'Post Project', path: '/client/post-project', icon: <Briefcase size={20} /> },
+    { name: 'Review Proposals', path: '/client/proposals', icon: <FileText size={20} /> },
     { name: 'My Projects', path: '/client/projects', icon: <Briefcase size={20} /> },
     { name: 'Payments & Escrow', path: '/client/payments', icon: <CreditCard size={20} /> },
     { name: 'Disputes', path: '/client/disputes', icon: <AlertTriangle size={20} /> },
@@ -78,14 +79,12 @@ export function Sidebar({ role, isOpen, onClose }) {
 
         <div className="sidebar-footer">
           <ul className="nav-list">
-            {role !== 'admin' && (
-              <li className="nav-item">
-                <NavLink to={`/${role}/settings`} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={onClose}>
-                  <Settings size={20} />
-                  <span>Settings</span>
-                </NavLink>
-              </li>
-            )}
+            <li className="nav-item">
+              <NavLink to={`/${role}/settings`} className={({ isActive }) => `nav-link ${isActive ? 'active' : ''}`} onClick={onClose}>
+                <Settings size={20} />
+                <span>Settings</span>
+              </NavLink>
+            </li>
           </ul>
         </div>
       </aside>

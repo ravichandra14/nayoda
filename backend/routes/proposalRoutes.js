@@ -1,6 +1,7 @@
 import express from 'express';
 import { Proposal } from '../models/Proposal.js';
 import { Project } from '../models/Project.js';
+import { User } from '../models/User.js';
 import { protect } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -15,7 +16,19 @@ router.get('/', protect, async (req, res) => {
 
   try {
     const proposals = await Proposal.find(query).sort({ createdAt: -1 });
-    return res.json(proposals);
+    
+    const updatedProposals = await Promise.all(proposals.map(async (p) => {
+      const pObj = p.toObject();
+      if (p.freelancerId) {
+        const flUser = await User.findById(p.freelancerId);
+        if (flUser) {
+          pObj.freelancerRating = flUser.rating;
+        }
+      }
+      return pObj;
+    }));
+
+    return res.json(updatedProposals);
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }

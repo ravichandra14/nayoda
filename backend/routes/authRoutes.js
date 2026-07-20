@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { User } from '../models/User.js';
 import { Project } from '../models/Project.js';
+import { Review } from '../models/Review.js';
 import { protect, admin } from '../middleware/authMiddleware.js';
 
 const router = express.Router();
@@ -11,6 +12,20 @@ const generateToken = (id) => {
   return jwt.sign({ id }, process.env.JWT_SECRET || 'jwtsecretkey', {
     expiresIn: '30d'
   });
+};
+
+// Helper to sync user rating live from all project reviews received
+const syncUserRating = async (userId) => {
+  try {
+    const userReviews = await Review.find({ revieweeId: userId });
+    if (userReviews && userReviews.length > 0) {
+      const totalRatingSum = userReviews.reduce((sum, r) => sum + r.rating, 0);
+      const avgRating = Number((totalRatingSum / userReviews.length).toFixed(1));
+      await User.findByIdAndUpdate(userId, { rating: avgRating, reviews: userReviews.length });
+    }
+  } catch (err) {
+    console.error('Failed to sync rating for user:', userId, err.message);
+  }
 };
 
 // Register User
@@ -102,22 +117,24 @@ router.post('/login', async (req, res) => {
 
 // Get User Profile (Protected)
 router.get('/me', protect, async (req, res) => {
+  await syncUserRating(req.user._id);
+  const user = await User.findById(req.user._id);
   return res.json({
-    id: req.user._id,
-    name: req.user.name,
-    email: req.user.email,
-    role: req.user.role,
-    companyName: req.user.companyName,
-    title: req.user.title,
-    location: req.user.location,
-    avatar: req.user.avatar,
-    rating: req.user.rating,
-    reviews: req.user.reviews,
-    memberSince: req.user.memberSince,
-    skills: req.user.skills,
-    bio: req.user.bio,
-    jobsPosted: req.user.jobsPosted,
-    totalSpent: req.user.totalSpent
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    role: user.role,
+    companyName: user.companyName,
+    title: user.title,
+    location: user.location,
+    avatar: user.avatar,
+    rating: user.rating,
+    reviews: user.reviews,
+    memberSince: user.memberSince,
+    skills: user.skills,
+    bio: user.bio,
+    jobsPosted: user.jobsPosted,
+    totalSpent: user.totalSpent
   });
 });
 
@@ -165,9 +182,43 @@ router.put('/profile', protect, async (req, res) => {
   }
 });
 
+// Change Password (Protected - for all roles)
+router.put('/change-password', protect, async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+
+  try {
+    if (!currentPassword || !newPassword) {
+      return res.status(400).json({ message: 'Current password and new password are required.' });
+    }
+
+    if (newPassword.length < 6) {
+      return res.status(400).json({ message: 'New password must be at least 6 characters long.' });
+    }
+
+    const user = await User.findById(req.user._id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found.' });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+      return res.status(400).json({ message: 'Current password is incorrect.' });
+    }
+
+    const salt = await bcrypt.genSalt(10);
+    user.password = await bcrypt.hash(newPassword, salt);
+    await user.save();
+
+    return res.json({ message: 'Password updated successfully!' });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+});
+
 // GET user profile by ID (Protected)
 router.get('/users/:id', protect, async (req, res) => {
   try {
+    await syncUserRating(req.params.id);
     const user = await User.findById(req.params.id);
     if (user) {
       return res.json({

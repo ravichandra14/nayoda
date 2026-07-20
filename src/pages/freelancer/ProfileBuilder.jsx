@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Camera, Plus, Trash2, Upload, Briefcase, MapPin, FileText, CheckCircle } from 'lucide-react';
+import { Camera, Plus, Trash2, Upload, Briefcase, MapPin, FileText, CheckCircle, Lock, Shield } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Input } from '../../components/common/Input';
 import { Button } from '../../components/common/Button';
@@ -19,6 +19,12 @@ export function ProfileBuilder() {
   const [companyName, setCompanyName] = useState('');
   const [skills, setSkills] = useState([]);
   const [newSkill, setNewSkill] = useState('');
+  
+  // Change Password state
+  const [currentPassword, setCurrentPassword] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [isChangingPassword, setIsChangingPassword] = useState(false);
   
   const [isSaving, setIsSaving] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -82,6 +88,35 @@ export function ProfileBuilder() {
       alert(`Failed to save profile: ${error.message}`);
     } finally {
       setIsSaving(false);
+    }
+  };
+
+  const handleChangePassword = async (e) => {
+    e.preventDefault();
+    if (!currentPassword || !newPassword || !confirmPassword) {
+      alert('Please fill out all password fields.');
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      alert('New password and confirm password do not match.');
+      return;
+    }
+    if (newPassword.length < 6) {
+      alert('New password must be at least 6 characters long.');
+      return;
+    }
+
+    setIsChangingPassword(true);
+    try {
+      await api.auth.changePassword({ currentPassword, newPassword });
+      alert('Password updated successfully!');
+      setCurrentPassword('');
+      setNewPassword('');
+      setConfirmPassword('');
+    } catch (error) {
+      alert(`Failed to update password: ${error.message}`);
+    } finally {
+      setIsChangingPassword(false);
     }
   };
 
@@ -233,6 +268,88 @@ export function ProfileBuilder() {
             </CardContent>
           </Card>
         )}
+
+        {/* Project Rating & Feedback Summary */}
+        <Card>
+          <CardHeader style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <h2 className="section-title" style={{ margin: 0 }}>Reputation & Project Ratings</h2>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem', color: '#F59E0B', fontWeight: 700, fontSize: '1.1rem' }}>
+              ⭐ {currentUser.rating || '5.0'}
+              <span style={{ color: 'var(--color-text-muted)', fontSize: '0.85rem', fontWeight: 400 }}>
+                ({currentUser.reviews || 0} reviews)
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '1.5rem', backgroundColor: 'var(--color-bg-subtle)', padding: '1.25rem', borderRadius: 'var(--radius-md)' }}>
+              <div style={{ textAlign: 'center', paddingRight: '1.5rem', borderRight: '1px solid var(--color-border)' }}>
+                <div style={{ fontSize: '2.25rem', fontWeight: 800, color: 'var(--color-primary)' }}>
+                  {currentUser.rating || '5.0'}
+                </div>
+                <div style={{ fontSize: '0.75rem', color: 'var(--color-text-muted)', marginTop: '0.25rem' }}>
+                  Average Rating
+                </div>
+              </div>
+              <div style={{ flex: 1 }}>
+                <div style={{ fontSize: '0.9rem', fontWeight: 600, marginBottom: '0.25rem' }}>
+                  Calculated from Completed Contract Engagements
+                </div>
+                <p style={{ fontSize: '0.85rem', color: 'var(--color-text-muted)', margin: 0 }}>
+                  Your rating is automatically computed across all reviews submitted by your project counterparts upon completion.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Security & Password Settings (All Roles) */}
+        <Card>
+          <CardHeader>
+            <h2 className="section-title" style={{ margin: 0, display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+              <Shield size={20} color="var(--color-primary)" />
+              Security & Password
+            </h2>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: '1.25rem', maxWidth: '500px' }}>
+              <Input 
+                type="password"
+                label="Current Password" 
+                placeholder="Enter current password"
+                value={currentPassword}
+                onChange={(e) => setCurrentPassword(e.target.value)}
+                icon={<Lock size={16} />}
+                fullWidth
+              />
+
+              <Input 
+                type="password"
+                label="New Password" 
+                placeholder="Enter new password (min. 6 chars)"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                icon={<Lock size={16} />}
+                fullWidth
+              />
+
+              <Input 
+                type="password"
+                label="Confirm New Password" 
+                placeholder="Re-enter new password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                icon={<Lock size={16} />}
+                fullWidth
+              />
+
+              <div style={{ marginTop: '0.5rem' }}>
+                <Button variant="primary" type="submit" disabled={isChangingPassword} icon={<Lock size={16} />}>
+                  {isChangingPassword ? 'Updating Password...' : 'Update Password'}
+                </Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

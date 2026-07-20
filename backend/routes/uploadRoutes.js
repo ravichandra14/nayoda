@@ -6,52 +6,71 @@ import fs from 'fs';
 
 const router = express.Router();
 
-// Check if Cloudinary is configured with real credentials
-const isCloudinaryConfigured = 
-  process.env.CLOUDINARY_CLOUD_NAME && 
-  process.env.CLOUDINARY_CLOUD_NAME !== 'your_cloudinary_cloud_name';
+const checkCloudinaryConfig = () => {
+  return (
+    process.env.CLOUDINARY_CLOUD_NAME &&
+    process.env.CLOUDINARY_CLOUD_NAME !== 'your_cloudinary_cloud_name' &&
+    process.env.CLOUDINARY_API_KEY &&
+    process.env.CLOUDINARY_API_KEY !== 'your_cloudinary_api_key'
+  );
+};
 
-let uploadMiddleware;
-
-if (isCloudinaryConfigured) {
-  uploadMiddleware = parser.single('file');
-} else {
-  // Setup local disk storage as a reliable fallback
-  const uploadDir = 'uploads';
-  if (!fs.existsSync(uploadDir)) {
-    fs.mkdirSync(uploadDir);
-  }
-  
-  const diskStorage = multer.diskStorage({
-    destination: (req, file, cb) => {
-      cb(null, 'uploads/');
-    },
-    filename: (req, file, cb) => {
-      cb(null, `${Date.now()}-${file.originalname}`);
-    }
-  });
-  
-  const localParser = multer({ storage: diskStorage });
-  uploadMiddleware = localParser.single('file');
+const uploadDir = 'uploads';
+if (!fs.existsSync(uploadDir)) {
+  fs.mkdirSync(uploadDir);
 }
 
+const diskStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    cb(null, 'uploads/');
+  },
+  filename: (req, file, cb) => {
+    cb(null, `${Date.now()}-${file.originalname}`);
+  }
+});
+
+const localParser = multer({ storage: diskStorage });
+
 router.post('/', protect, (req, res, next) => {
-  uploadMiddleware(req, res, (err) => {
-    if (err) {
-      return res.status(400).json({ message: `Upload failed: ${err.message}` });
-    }
-    next();
-  });
+  const isCloudinary = checkCloudinaryConfig();
+  
+  if (isCloudinary) {
+    parser.single('file')(req, res, (err) => {
+      if (err) {
+        console.warn('⚠️ Cloudinary upload error (falling back to local storage):', err.message);
+        return localParser.single('file')(req, res, (localErr) => {
+          if (localErr) {
+            return res.status(400).json({ message: `Upload failed: ${localErr.message}` });
+          }
+          req.usedFallback = true;
+          next();
+        });
+      }
+      next();
+    });
+  } else {
+    localParser.single('file')(req, res, (err) => {
+      if (err) {
+        return res.status(400).json({ message: `Upload failed: ${err.message}` });
+      }
+      req.usedFallback = true;
+      next();
+    });
+  }
 }, (req, res) => {
   try {
     if (!req.file) {
       return res.status(400).json({ message: 'No file uploaded' });
     }
-    
-    // Construct local path or Cloudinary path
-    const pathUrl = isCloudinaryConfigured 
-      ? req.file.path 
-      : `http://localhost:5000/uploads/${req.file.filename}`;
+
+    let pathUrl;
+    if (!req.usedFallback && (req.file.path || req.file.secure_url)) {
+      pathUrl = req.file.path || req.file.secure_url;
+      console.log('✅ Uploaded to Cloudinary:', pathUrl);
+    } else {
+      pathUrl = `http://localhost:5000/uploads/${req.file.filename}`;
+      console.log('📁 Uploaded using Local Storage Fallback:', pathUrl);
+    }
 
     return res.json({
       url: pathUrl,
