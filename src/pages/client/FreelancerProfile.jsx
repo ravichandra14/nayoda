@@ -80,12 +80,16 @@ export function FreelancerProfile() {
           
           <div style={{ padding: '1.5rem', display: 'flex', flexDirection: 'column', gap: '1rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ color: 'var(--color-text-muted)' }}>Hourly Rate</span>
-              <span style={{ fontWeight: 600, fontSize: '1.125rem' }}>{profile.rate || '₹3,500/day'}</span>
+              <span style={{ color: 'var(--color-text-muted)' }}>Hourly Salary / Rate</span>
+              <span style={{ fontWeight: 700, fontSize: '1.125rem', color: 'var(--color-primary)' }}>
+                {profile.hourlyRate ? (profile.hourlyRate.includes('hr') ? profile.hourlyRate : `${profile.hourlyRate} / hr`) : '₹1,500 / hr'}
+              </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ color: 'var(--color-text-muted)' }}>Job Success</span>
-              <span style={{ fontWeight: 600 }}>{profile.successRate || '98%'}</span>
+              <span style={{ fontWeight: 600, color: 'var(--color-success)' }}>
+                {profile.jobsCompleted ? `${profile.jobsCompleted} Projects Completed` : '98% Success'}
+              </span>
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ color: 'var(--color-text-muted)' }}>Overall Rating</span>
@@ -95,7 +99,7 @@ export function FreelancerProfile() {
             </div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
               <span style={{ color: 'var(--color-text-muted)' }}>Total Earned</span>
-              <span style={{ fontWeight: 600 }}>{profile.earned || '₹1,00,000+'}</span>
+              <span style={{ fontWeight: 600 }}>{profile.totalEarned || profile.earned || '₹0'}</span>
             </div>
           </div>
 
@@ -184,16 +188,35 @@ export function FreelancerProfile() {
 
         <Card>
           <CardHeader>
-            <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Portfolio</h2>
+            <h2 style={{ fontSize: '1.25rem', margin: 0 }}>Portfolio Projects</h2>
           </CardHeader>
           <CardContent>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1rem' }}>
-              {[1, 2, 3].map(i => (
-                <div key={i} style={{ aspectRatio: '4/3', backgroundColor: 'var(--color-bg-subtle)', borderRadius: 'var(--radius-md)', display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer' }}>
-                  <span style={{ color: 'var(--color-text-muted)' }}>Project {i}</span>
-                </div>
-              ))}
-            </div>
+            {profile.portfolio && profile.portfolio.length > 0 ? (
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '1rem' }}>
+                {profile.portfolio.map((item, i) => (
+                  <a 
+                    key={i} 
+                    href={item.link || '#'} 
+                    target="_blank" 
+                    rel="noopener noreferrer" 
+                    style={{ padding: '1rem', border: '1px solid var(--color-border)', borderRadius: 'var(--radius-md)', backgroundColor: 'var(--color-bg-subtle)', textDecoration: 'none', color: 'inherit' }}
+                  >
+                    <div style={{ fontWeight: 600, fontSize: '0.95rem', color: 'var(--color-primary)', marginBottom: '0.25rem', display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+                      <LinkIcon size={14} /> {item.title}
+                    </div>
+                    {item.description && (
+                      <p style={{ fontSize: '0.8rem', color: 'var(--color-text-muted)', margin: 0, lineHeight: 1.4 }}>
+                        {item.description}
+                      </p>
+                    )}
+                  </a>
+                ))}
+              </div>
+            ) : (
+              <div style={{ color: 'var(--color-text-muted)', fontSize: '0.875rem' }}>
+                No portfolio items attached yet.
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>

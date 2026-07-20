@@ -22,6 +22,7 @@ import { ClientHome } from './pages/client/ClientHome';
 import { PostProject } from './pages/client/PostProject';
 import { ProposalsReview } from './pages/client/ProposalsReview';
 import { FreelancerProfile } from './pages/client/FreelancerProfile';
+import { FreelancerSearch } from './pages/client/FreelancerSearch';
 import { PaymentEscrow } from './pages/client/PaymentEscrow';
 
 import { ProjectsList } from './pages/shared/ProjectsList';
@@ -32,6 +33,7 @@ import { Notifications } from './pages/shared/Notifications';
 
 import { AdminHome } from './pages/admin/AdminHome';
 import { AdminUsers } from './pages/admin/AdminUsers';
+import { AdminProjectApprovals } from './pages/admin/AdminProjectApprovals';
 import { AdminDisputes } from './pages/admin/AdminDisputes';
 
 // Placeholder Pages (To be built in later phases)
@@ -79,7 +81,7 @@ function App() {
         <Route path="/client" element={<DashboardLayout role="client" />}>
           <Route index element={<ClientHome />} />
           <Route path="post-project" element={<PostProject />} />
-          <Route path="browse" element={<Placeholder title="Browse Freelancers" />} />
+          <Route path="browse" element={<FreelancerSearch />} />
           <Route path="freelancer/:id" element={<FreelancerProfile />} />
           <Route path="proposals" element={<ProposalsReview />} />
           <Route path="projects" element={<ProjectsList />} />
@@ -94,6 +96,7 @@ function App() {
         {/* Admin Dashboard Routes */}
         <Route path="/admin" element={<DashboardLayout role="admin" />}>
           <Route index element={<AdminHome />} />
+          <Route path="project-approvals" element={<AdminProjectApprovals />} />
           <Route path="users" element={<AdminUsers />} />
           <Route path="disputes" element={<AdminDisputes />} />
           <Route path="notifications" element={<Notifications />} />

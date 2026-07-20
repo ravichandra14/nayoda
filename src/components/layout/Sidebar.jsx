@@ -30,6 +30,7 @@ export function Sidebar({ role, isOpen, onClose }) {
 
   const clientLinks = [
     { name: 'Dashboard', path: '/client', icon: <Home size={20} /> },
+    { name: 'Find Freelancers', path: '/client/browse', icon: <Search size={20} /> },
     { name: 'Post Project', path: '/client/post-project', icon: <Briefcase size={20} /> },
     { name: 'Review Proposals', path: '/client/proposals', icon: <FileText size={20} /> },
     { name: 'My Projects', path: '/client/projects', icon: <Briefcase size={20} /> },
@@ -39,6 +40,7 @@ export function Sidebar({ role, isOpen, onClose }) {
 
   const adminLinks = [
     { name: 'Dashboard', path: '/admin', icon: <Home size={20} /> },
+    { name: 'Project Approvals', path: '/admin/project-approvals', icon: <FileText size={20} /> },
     { name: 'User Management', path: '/admin/users', icon: <User size={20} /> },
     { name: 'Disputes', path: '/admin/disputes', icon: <AlertTriangle size={20} /> },
   ];

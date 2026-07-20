@@ -29,10 +29,13 @@ export function AuthProvider({ children }) {
   const login = async (email, password) => {
     try {
       const data = await api.auth.login(email, password);
-      setCurrentUser(data.user);
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('nayoda_current_user', JSON.stringify(data.user));
-      return { success: true, user: data.user };
+      const user = data.user || data;
+      setCurrentUser(user);
+      if (data.token) {
+        localStorage.setItem('token', data.token);
+      }
+      localStorage.setItem('nayoda_current_user', JSON.stringify(user));
+      return { success: true, user };
     } catch (error) {
       return { success: false, message: error.message || 'Invalid email or password' };
     }
@@ -57,10 +60,13 @@ export function AuthProvider({ children }) {
       };
       
       const data = await api.auth.register(payload);
-      setCurrentUser(data.user);
-      localStorage.setItem('token', data.token);
-      localStorage.setItem('nayoda_current_user', JSON.stringify(data.user));
-      return { success: true, user: data.user };
+      const user = data.user || data;
+      setCurrentUser(user);
+      if (data.token) {
+        localStorage.setItem('token', data.token);
+      }
+      localStorage.setItem('nayoda_current_user', JSON.stringify(user));
+      return { success: true, user };
     } catch (error) {
       return { success: false, message: error.message || 'Registration failed' };
     }

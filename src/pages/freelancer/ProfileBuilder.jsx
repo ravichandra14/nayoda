@@ -16,6 +16,7 @@ export function ProfileBuilder() {
   const [bio, setBio] = useState('');
   const [avatar, setAvatar] = useState('');
   const [title, setTitle] = useState('');
+  const [hourlyRate, setHourlyRate] = useState('');
   const [companyName, setCompanyName] = useState('');
   const [skills, setSkills] = useState([]);
   const [newSkill, setNewSkill] = useState('');
@@ -37,6 +38,7 @@ export function ProfileBuilder() {
       setBio(currentUser.bio || '');
       setAvatar(currentUser.avatar || '');
       setTitle(currentUser.title || '');
+      setHourlyRate(currentUser.hourlyRate || '₹1,500/hr');
       setCompanyName(currentUser.companyName || '');
       setSkills(currentUser.skills || []);
     }
@@ -78,6 +80,7 @@ export function ProfileBuilder() {
         bio,
         avatar,
         title,
+        hourlyRate,
         companyName,
         skills
       };
@@ -184,12 +187,20 @@ export function ProfileBuilder() {
                 />
                 
                 {currentUser.role === 'freelancer' ? (
-                  <Input 
-                    label="Professional Title" 
-                    placeholder="e.g. Senior Full Stack Engineer" 
-                    value={title} 
-                    onChange={(e) => setTitle(e.target.value)} 
-                  />
+                  <>
+                    <Input 
+                      label="Professional Title" 
+                      placeholder="e.g. Senior Full Stack Engineer" 
+                      value={title} 
+                      onChange={(e) => setTitle(e.target.value)} 
+                    />
+                    <Input 
+                      label="Hourly Salary / Rate (₹)" 
+                      placeholder="e.g. ₹1,800/hr" 
+                      value={hourlyRate} 
+                      onChange={(e) => setHourlyRate(e.target.value)} 
+                    />
+                  </>
                 ) : (
                   <Input 
                     label="Company Name" 

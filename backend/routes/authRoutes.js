@@ -1,6 +1,7 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import mongoose from 'mongoose';
 import { User } from '../models/User.js';
 import { Project } from '../models/Project.js';
 import { Review } from '../models/Review.js';
@@ -17,6 +18,7 @@ const generateToken = (id) => {
 // Helper to sync user rating live from all project reviews received
 const syncUserRating = async (userId) => {
   try {
+    if (!userId || !mongoose.Types.ObjectId.isValid(userId)) return;
     const userReviews = await Review.find({ revieweeId: userId });
     if (userReviews && userReviews.length > 0) {
       const totalRatingSum = userReviews.reduce((sum, r) => sum + r.rating, 0);
@@ -31,9 +33,10 @@ const syncUserRating = async (userId) => {
 // Register User
 router.post('/register', async (req, res) => {
   const { name, email, password, role, companyName, title, location, bio, skills } = req.body;
+  const cleanEmail = (email || '').trim().toLowerCase();
 
   try {
-    const userExists = await User.findOne({ email });
+    const userExists = await User.findOne({ email: cleanEmail });
     if (userExists) {
       return res.status(400).json({ message: 'User already exists' });
     }
@@ -43,34 +46,30 @@ router.post('/register', async (req, res) => {
 
     const user = await User.create({
       name,
-      email,
+      email: cleanEmail,
       password: hashedPassword,
       role,
       companyName,
       title,
       location,
       bio,
-      skills
+      skills: Array.isArray(skills) ? skills : []
     });
 
     if (user) {
       return res.status(201).json({
-        token: generateToken(user._id),
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          companyName: user.companyName,
-          title: user.title,
-          location: user.location,
-          avatar: user.avatar,
-          rating: user.rating,
-          reviews: user.reviews,
-          memberSince: user.memberSince,
-          skills: user.skills,
-          bio: user.bio
-        }
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        companyName: user.companyName,
+        title: user.title,
+        hourlyRate: user.hourlyRate,
+        location: user.location,
+        avatar: user.avatar,
+        rating: user.rating,
+        reviews: user.reviews,
+        token: generateToken(user._id)
       });
     } else {
       return res.status(400).json({ message: 'Invalid user data' });
@@ -83,29 +82,30 @@ router.post('/register', async (req, res) => {
 // Login User
 router.post('/login', async (req, res) => {
   const { email, password } = req.body;
+  const cleanEmail = (email || '').trim().toLowerCase();
 
   try {
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ 
+      email: { $regex: new RegExp(`^${cleanEmail.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&')}$`, 'i') } 
+    });
+
     if (user && (await bcrypt.compare(password, user.password))) {
       return res.json({
-        token: generateToken(user._id),
-        user: {
-          id: user._id,
-          name: user.name,
-          email: user.email,
-          role: user.role,
-          companyName: user.companyName,
-          title: user.title,
-          location: user.location,
-          avatar: user.avatar,
-          rating: user.rating,
-          reviews: user.reviews,
-          memberSince: user.memberSince,
-          skills: user.skills,
-          bio: user.bio,
-          jobsPosted: user.jobsPosted,
-          totalSpent: user.totalSpent
-        }
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        companyName: user.companyName,
+        title: user.title,
+        hourlyRate: user.hourlyRate,
+        location: user.location,
+        avatar: user.avatar,
+        rating: user.rating,
+        reviews: user.reviews,
+        skills: user.skills,
+        bio: user.bio,
+        portfolio: user.portfolio,
+        token: generateToken(user._id)
       });
     } else {
       return res.status(401).json({ message: 'Invalid email or password' });
@@ -115,38 +115,50 @@ router.post('/login', async (req, res) => {
   }
 });
 
-// Get User Profile (Protected)
-router.get('/me', protect, async (req, res) => {
-  await syncUserRating(req.user._id);
-  const user = await User.findById(req.user._id);
-  return res.json({
-    id: user._id,
-    name: user.name,
-    email: user.email,
-    role: user.role,
-    companyName: user.companyName,
-    title: user.title,
-    location: user.location,
-    avatar: user.avatar,
-    rating: user.rating,
-    reviews: user.reviews,
-    memberSince: user.memberSince,
-    skills: user.skills,
-    bio: user.bio,
-    jobsPosted: user.jobsPosted,
-    totalSpent: user.totalSpent
-  });
+// GET current user profile (Protected)
+router.get('/profile', protect, async (req, res) => {
+  try {
+    await syncUserRating(req.user._id);
+    const user = await User.findById(req.user._id).select('-password');
+    if (user) {
+      return res.json({
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        companyName: user.companyName,
+        title: user.title,
+        hourlyRate: user.hourlyRate,
+        totalEarned: user.totalEarned,
+        jobsCompleted: user.jobsCompleted,
+        location: user.location,
+        avatar: user.avatar,
+        rating: user.rating,
+        reviews: user.reviews,
+        memberSince: user.memberSince,
+        skills: user.skills,
+        bio: user.bio,
+        portfolio: user.portfolio,
+        jobsPosted: user.jobsPosted,
+        totalSpent: user.totalSpent
+      });
+    } else {
+      return res.status(404).json({ message: 'User not found' });
+    }
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
 });
 
-// Update User Profile (Protected)
+// PUT update profile (Protected)
 router.put('/profile', protect, async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
+
     if (!user) {
       return res.status(404).json({ message: 'User not found' });
     }
 
-    // Update allowed fields based on role
     user.name = req.body.name || user.name;
     user.location = req.body.location || user.location;
     user.bio = req.body.bio !== undefined ? req.body.bio : user.bio;
@@ -154,7 +166,11 @@ router.put('/profile', protect, async (req, res) => {
 
     if (user.role === 'freelancer') {
       user.title = req.body.title || user.title;
+      user.hourlyRate = req.body.hourlyRate || user.hourlyRate;
+      user.totalEarned = req.body.totalEarned || user.totalEarned;
+      user.jobsCompleted = req.body.jobsCompleted !== undefined ? req.body.jobsCompleted : user.jobsCompleted;
       user.skills = Array.isArray(req.body.skills) ? req.body.skills : user.skills;
+      user.portfolio = Array.isArray(req.body.portfolio) ? req.body.portfolio : user.portfolio;
     } else {
       user.companyName = req.body.companyName || user.companyName;
     }
@@ -167,6 +183,9 @@ router.put('/profile', protect, async (req, res) => {
       role: updatedUser.role,
       companyName: updatedUser.companyName,
       title: updatedUser.title,
+      hourlyRate: updatedUser.hourlyRate,
+      totalEarned: updatedUser.totalEarned,
+      jobsCompleted: updatedUser.jobsCompleted,
       location: updatedUser.location,
       avatar: updatedUser.avatar,
       rating: updatedUser.rating,
@@ -174,6 +193,7 @@ router.put('/profile', protect, async (req, res) => {
       memberSince: updatedUser.memberSince,
       skills: updatedUser.skills,
       bio: updatedUser.bio,
+      portfolio: updatedUser.portfolio,
       jobsPosted: updatedUser.jobsPosted,
       totalSpent: updatedUser.totalSpent
     });
@@ -215,72 +235,51 @@ router.put('/change-password', protect, async (req, res) => {
   }
 });
 
-// GET user profile by ID (Protected)
-router.get('/users/:id', protect, async (req, res) => {
+// GET all freelancers (Protected - for Client search & discovery)
+router.get('/freelancers', protect, async (req, res) => {
   try {
-    await syncUserRating(req.params.id);
-    const user = await User.findById(req.params.id);
-    if (user) {
-      return res.json({
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        companyName: user.companyName,
-        title: user.title,
-        location: user.location,
-        avatar: user.avatar,
-        rating: user.rating,
-        reviews: user.reviews,
-        memberSince: user.memberSince,
-        skills: user.skills,
-        bio: user.bio,
-        jobsPosted: user.jobsPosted,
-        totalSpent: user.totalSpent
-      });
-    } else {
-      return res.status(404).json({ message: 'User not found' });
+    const { category, minRating, search } = req.query;
+    const query = { role: 'freelancer' };
+
+    if (minRating && parseFloat(minRating) > 0) {
+      query.rating = { $gte: parseFloat(minRating) };
     }
-  } catch (error) {
-    return res.status(500).json({ message: error.message });
-  }
-});
 
-// GET all users (Admin only)
-router.get('/users', protect, admin, async (req, res) => {
-  try {
-    const users = await User.find({}).select('-password').sort({ createdAt: -1 });
-    return res.json(users);
-  } catch (error) {
-    return res.status(500).json({ message: error.message });
-  }
-});
+    let freelancers = await User.find(query).select('-password').sort({ rating: -1, createdAt: -1 });
 
-// DELETE user (Admin only)
-router.delete('/users/:id', protect, admin, async (req, res) => {
-  try {
-    const user = await User.findById(req.params.id);
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
+    if (category && category !== 'All Categories') {
+      const catLower = category.toLowerCase();
+      freelancers = freelancers.filter(f => 
+        (f.title && f.title.toLowerCase().includes(catLower)) ||
+        (f.skills && f.skills.some(s => s.toLowerCase().includes(catLower)))
+      );
     }
-    await User.findByIdAndDelete(req.params.id);
-    return res.json({ message: 'User removed successfully' });
+
+    if (search) {
+      const q = search.toLowerCase();
+      freelancers = freelancers.filter(f => 
+        (f.name && f.name.toLowerCase().includes(q)) ||
+        (f.title && f.title.toLowerCase().includes(q)) ||
+        (f.skills && f.skills.some(s => s.toLowerCase().includes(q))) ||
+        (f.location && f.location.toLowerCase().includes(q))
+      );
+    }
+
+    return res.json(freelancers);
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }
 });
 
-// GET AI freelancer recommendations for client
+// GET AI freelancer recommendations for client (MUST BE BEFORE /users/:id)
 router.get('/users/recommendations/freelancers', protect, async (req, res) => {
   try {
     if (req.user.role !== 'client') {
       return res.status(403).json({ message: 'Only clients can retrieve freelancer recommendations' });
     }
 
-    // Get all projects posted by this client
     const clientProjects = await Project.find({ clientId: req.user._id });
     
-    // Aggregate unique tags from all client projects
     const clientProjectTags = [];
     clientProjects.forEach(proj => {
       if (proj.tags) {
@@ -301,37 +300,84 @@ router.get('/users/recommendations/freelancers', protect, async (req, res) => {
           clientProjectTags.includes(skill.toLowerCase())
         ).length;
       }
-
-      let score = 65; // base score
-      let matchReason = `Matches general project demands.`;
-
-      if (overlapCount > 0) {
-        const pct = Math.round((overlapCount / clientProjectTags.length) * 30);
-        score = 65 + pct;
-        const matchedSkills = freelancer.skills.filter(skill => 
-          clientProjectTags.includes(skill.toLowerCase())
-        );
-        matchReason = `Match: skilled in ${matchedSkills.slice(0, 3).join(', ')} which align with your posted projects.`;
-      } else if (freelancer.title) {
-        matchReason = `Match: matches typical talent needs for your industry.`;
-      }
-
-      // Add small deterministic offset
-      const seed = parseInt(freelancer._id.toString().substring(18), 16) || 0;
-      score += (seed % 5);
-      if (score > 99) score = 99;
+      const matchPercentage = clientProjectTags.length > 0
+        ? Math.min(100, Math.round((overlapCount / clientProjectTags.length) * 100) + 50)
+        : Math.floor(Math.random() * 20) + 80;
 
       return {
         ...freelancer.toObject(),
-        aiMatchScore: score,
-        aiMatchReason: matchReason
+        matchPercentage
       };
     });
 
-    // Sort by AI score descending
-    scoredFreelancers.sort((a, b) => b.aiMatchScore - a.aiMatchScore);
+    scoredFreelancers.sort((a, b) => b.matchPercentage - a.matchPercentage);
 
     return res.json(scoredFreelancers);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+});
+
+// GET all users (Admin only - MUST BE BEFORE /users/:id)
+router.get('/users', protect, admin, async (req, res) => {
+  try {
+    const users = await User.find({}).select('-password').sort({ createdAt: -1 });
+    return res.json(users);
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+});
+
+// GET user profile by ID (Protected - PARAMETERIZED ROUTE MUST BE AFTER SPECIFIC /users/... ROUTES)
+router.get('/users/:id', protect, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid user ID format' });
+    }
+    await syncUserRating(req.params.id);
+    const user = await User.findById(req.params.id);
+    if (user) {
+      return res.json({
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        companyName: user.companyName,
+        title: user.title,
+        hourlyRate: user.hourlyRate,
+        totalEarned: user.totalEarned,
+        jobsCompleted: user.jobsCompleted,
+        location: user.location,
+        avatar: user.avatar,
+        rating: user.rating,
+        reviews: user.reviews,
+        memberSince: user.memberSince,
+        skills: user.skills,
+        bio: user.bio,
+        portfolio: user.portfolio,
+        jobsPosted: user.jobsPosted,
+        totalSpent: user.totalSpent
+      });
+    } else {
+      return res.status(404).json({ message: 'User not found' });
+    }
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+});
+
+// DELETE user (Admin only)
+router.delete('/users/:id', protect, admin, async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid user ID format' });
+    }
+    const user = await User.findById(req.params.id);
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    await User.findByIdAndDelete(req.params.id);
+    return res.json({ message: 'User removed successfully' });
   } catch (error) {
     return res.status(500).json({ message: error.message });
   }

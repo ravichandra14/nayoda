@@ -235,6 +235,16 @@ export const api = {
       return handleResponse(res);
     }
   },
+  freelancers: {
+    list: async (filters = {}) => {
+      const params = new URLSearchParams(filters);
+      const res = await fetch(`${API_BASE}/auth/freelancers?${params.toString()}`, {
+        method: 'GET',
+        headers: getHeaders()
+      });
+      return handleResponse(res);
+    }
+  },
   admin: {
     users: {
       list: async () => {
