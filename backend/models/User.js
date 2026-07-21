@@ -3,7 +3,9 @@ import mongoose from 'mongoose';
 const userSchema = new mongoose.Schema({
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true },
-  password: { type: String, required: true },
+  password: { type: String, required: false },
+  firebaseUid: { type: String, sparse: true },
+  googleId: { type: String, sparse: true },
   role: { type: String, required: true, enum: ['client', 'freelancer', 'admin'] },
   companyName: { type: String },
   title: { type: String },

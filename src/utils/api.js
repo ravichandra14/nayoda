@@ -44,6 +44,14 @@ export const api = {
       });
       return handleResponse(res);
     },
+    googleLogin: async (googleData) => {
+      const res = await fetch(`${API_BASE}/auth/google`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(googleData)
+      });
+      return handleResponse(res);
+    },
     getMe: async () => {
       const res = await fetch(`${API_BASE}/auth/me`, {
         method: 'GET',

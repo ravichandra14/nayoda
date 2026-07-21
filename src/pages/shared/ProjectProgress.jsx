@@ -16,11 +16,13 @@ import {
   ExternalLink,
   Send,
   CheckCheck,
-  Star
+  Star,
+  CheckCircle
 } from 'lucide-react';
 import { Card, CardHeader, CardContent } from '../../components/common/Card';
 import { Button } from '../../components/common/Button';
 import { Badge } from '../../components/common/Badge';
+import { Input } from '../../components/common/Input';
 import io from 'socket.io-client';
 import { api } from '../../utils/api';
 import { useAuth } from '../../context/AuthContext';

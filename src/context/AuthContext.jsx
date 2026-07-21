@@ -72,6 +72,30 @@ export function AuthProvider({ children }) {
     }
   };
 
+  const googleLogin = async (googleUserData, role) => {
+    try {
+      const payload = {
+        ...googleUserData,
+        role: role || googleUserData.role
+      };
+      const data = await api.auth.googleLogin(payload);
+
+      if (data.isNewUser) {
+        return { success: true, isNewUser: true, pendingUser: data };
+      }
+
+      const user = data.user || data;
+      setCurrentUser(user);
+      if (data.token) {
+        localStorage.setItem('token', data.token);
+      }
+      localStorage.setItem('nayoda_current_user', JSON.stringify(user));
+      return { success: true, isNewUser: false, user };
+    } catch (error) {
+      return { success: false, message: error.message || 'Google authentication failed' };
+    }
+  };
+
   const refreshUser = async () => {
     try {
       const user = await api.auth.getMe();
@@ -83,7 +107,7 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ currentUser, isLoading, login, logout, register, refreshUser }}>
+    <AuthContext.Provider value={{ currentUser, isLoading, login, logout, register, googleLogin, refreshUser }}>
       {children}
     </AuthContext.Provider>
   );

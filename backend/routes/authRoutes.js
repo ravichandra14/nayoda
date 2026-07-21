@@ -115,6 +115,138 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// Google Authentication (1-Step or 2-Step Role Selection)
+router.post('/google', async (req, res) => {
+  const { email, name, avatar, uid, googleId, role } = req.body;
+  const cleanEmail = (email || '').trim().toLowerCase();
+
+  try {
+    if (!cleanEmail) {
+      return res.status(400).json({ message: 'Google account email is required' });
+    }
+
+    // Find existing user by email, firebaseUid, or googleId
+    let user = await User.findOne({
+      $or: [
+        { email: cleanEmail },
+        ...(uid ? [{ firebaseUid: uid }] : []),
+        ...(googleId ? [{ googleId }] : [])
+      ]
+    });
+
+    if (user) {
+      // Update missing Google/Firebase IDs
+      let updated = false;
+      if (uid && !user.firebaseUid) { user.firebaseUid = uid; updated = true; }
+      if ((googleId || uid) && !user.googleId) { user.googleId = googleId || uid; updated = true; }
+      if (avatar && (!user.avatar || user.avatar.includes('unsplash'))) { user.avatar = avatar; updated = true; }
+      if (updated) await user.save();
+
+      return res.json({
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        companyName: user.companyName,
+        title: user.title,
+        hourlyRate: user.hourlyRate,
+        location: user.location,
+        avatar: user.avatar,
+        rating: user.rating,
+        reviews: user.reviews,
+        skills: user.skills,
+        bio: user.bio,
+        portfolio: user.portfolio,
+        token: generateToken(user._id)
+      });
+    }
+
+    // If User does NOT exist and no role specified -> Signal frontend for Step 2 Role Selection
+    if (!role) {
+      return res.json({
+        isNewUser: true,
+        email: cleanEmail,
+        name: name || 'Google User',
+        avatar: avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+        uid: uid || '',
+        googleId: googleId || uid || ''
+      });
+    }
+
+    // Create new user with selected role (Step 2 completion)
+    const validRole = ['client', 'freelancer'].includes(role) ? role : 'freelancer';
+    const lastName = name ? name.split(' ').slice(-1)[0] : '';
+    
+    user = await User.create({
+      name: name || 'Google User',
+      email: cleanEmail,
+      role: validRole,
+      firebaseUid: uid,
+      googleId: googleId || uid,
+      avatar: avatar || 'https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150',
+      companyName: validRole === 'client' ? `${lastName || 'Client'} Consulting` : undefined,
+      title: validRole === 'freelancer' ? 'Independent Professional' : undefined
+    });
+
+    return res.status(201).json({
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      companyName: user.companyName,
+      title: user.title,
+      hourlyRate: user.hourlyRate,
+      location: user.location,
+      avatar: user.avatar,
+      rating: user.rating,
+      reviews: user.reviews,
+      skills: user.skills,
+      bio: user.bio,
+      portfolio: user.portfolio,
+      token: generateToken(user._id)
+    });
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+});
+
+// GET current user profile (/me alias for AuthContext getMe)
+router.get('/me', protect, async (req, res) => {
+  try {
+    await syncUserRating(req.user._id);
+    const user = await User.findById(req.user._id).select('-password');
+    if (user) {
+      return res.json({
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        companyName: user.companyName,
+        title: user.title,
+        hourlyRate: user.hourlyRate,
+        totalEarned: user.totalEarned,
+        jobsCompleted: user.jobsCompleted,
+        location: user.location,
+        avatar: user.avatar,
+        rating: user.rating,
+        reviews: user.reviews,
+        memberSince: user.memberSince,
+        skills: user.skills,
+        bio: user.bio,
+        resume: user.resume,
+        resumeName: user.resumeName,
+        portfolio: user.portfolio,
+        jobsPosted: user.jobsPosted,
+        totalSpent: user.totalSpent
+      });
+    } else {
+      return res.status(404).json({ message: 'User not found' });
+    }
+  } catch (error) {
+    return res.status(500).json({ message: error.message });
+  }
+});
+
 // GET current user profile (Protected)
 router.get('/profile', protect, async (req, res) => {
   try {
