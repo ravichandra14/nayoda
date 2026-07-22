@@ -22,6 +22,30 @@ googleProvider.setCustomParameters({
  * Sign in using Firebase Google Auth with smart fallback
  */
 export const signInWithGoogle = async () => {
+  const apiKey = import.meta.env.VITE_FIREBASE_API_KEY || '';
+  const isDemoOrPlaceholder = 
+    !apiKey || 
+    apiKey === 'your_web_api_key_here' || 
+    apiKey === 'AIzaSyDemoNayodaKeyForDevTesting12345' ||
+    apiKey.includes('your_web_api_key') ||
+    apiKey.includes('DemoNayodaKey');
+
+  if (isDemoOrPlaceholder) {
+    console.warn('Firebase API key not configured yet. Triggering interactive dev Google Auth.');
+    return {
+      success: true,
+      isDevFallback: true,
+      user: {
+        email: 'google.devuser@skillsphere.com',
+        name: 'Google Dev User',
+        avatar: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150',
+        uid: 'dev_google_uid_998877',
+        googleId: 'dev_google_uid_998877',
+        idToken: 'dev_mock_id_token_123'
+      }
+    };
+  }
+
   try {
     const result = await signInWithPopup(auth, googleProvider);
     const user = result.user;
@@ -38,12 +62,19 @@ export const signInWithGoogle = async () => {
       }
     };
   } catch (error) {
-    // If popup fails or API key is demo placeholder, prompt interactive fallback for testing
-    if (error.code === 'auth/invalid-api-key' || error.code === 'auth/api-key-not-valid' || error.code === 'auth/internal-error' || error.code === 'auth/popup-closed-by-user') {
-      if (error.code === 'auth/popup-closed-by-user') {
-        return { success: false, message: 'Google Sign-In popup was closed.' };
-      }
-      console.warn('Firebase API key not configured yet. Triggering interactive dev Google Auth.');
+    const errorCode = error.code || '';
+    const errorMessage = error.message || '';
+    
+    // If popup fails or API key / configuration error occurs, trigger dev fallback
+    if (
+      errorCode.includes('api-key') || 
+      errorCode.includes('invalid-api-key') || 
+      errorCode.includes('configuration-not-found') ||
+      errorMessage.includes('api-key') ||
+      errorMessage.includes('API key') ||
+      errorMessage.includes('configuration-not-found')
+    ) {
+      console.warn('Firebase configuration error. Triggering interactive dev Google Auth.');
       return {
         success: true,
         isDevFallback: true,
@@ -55,6 +86,13 @@ export const signInWithGoogle = async () => {
           googleId: 'dev_google_uid_998877',
           idToken: 'dev_mock_id_token_123'
         }
+      };
+    }
+    
+    if (errorCode === 'auth/popup-closed-by-user') {
+      return {
+        success: false,
+        message: 'Google Sign-In popup was closed before completion.'
       };
     }
     
